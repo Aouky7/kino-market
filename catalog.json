@@ -1,0 +1,409 @@
+{
+  "schemaVersion": 1,
+  "name": "Kino 插件市场",
+  "description": "Kino 2.0.0 本体与配套插件（与 Aouky7/kino v2.0.0-kino 同一构建、同一签名）。",
+  "updatedAt": "2026-12-24T07:32:50Z",
+  "mirrors": [
+    {
+      "name": "GH Proxy · com",
+      "prefix": "https://gh-proxy.com/"
+    },
+    {
+      "name": "GH Proxy · org",
+      "prefix": "https://gh-proxy.org/"
+    }
+  ],
+  "entries": [
+    {
+      "id": "host",
+      "name": "Kino 本体",
+      "kind": "host",
+      "description": "应用本体与插件管理（Kino 2.0.0，包名 com.koreplay.ownapp）。",
+      "versions": [
+        {
+          "version": "2.0.0",
+          "abi": "all",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/Koreplay_Mobile_release-universal.apk",
+          "size": 16771339,
+          "sha256": "6c6529b7f239702fe589012814d513ae699b2f37c5e8d72eb7a972bd3c9a4010",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "versionCode": 2000000,
+          "minSdk": 26,
+          "hostApi": 1
+        }
+      ]
+    },
+    {
+      "id": "demo",
+      "name": "计算器 Demo",
+      "kind": "plugin",
+      "description": "独立扩展示例：表达式计算、状态管理与结果弹窗",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "abi": "armeabi-v7a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/demo-armeabi-v7a.koreplugin",
+          "size": 66241,
+          "sha256": "f305db571cf576119fccb0c33a1381ab3e9ace929e569cdf2945af6e5ee7974f",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
+        },
+        {
+          "version": "1.0.0",
+          "abi": "arm64-v8a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/demo-arm64-v8a.koreplugin",
+          "size": 66239,
+          "sha256": "7e7426f5817b7ca3064aabeecc8e0b64e6e8eeb6c9a709358bfc5be23e7eaf65",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+        }
+      ]
+    },
+    {
+      "id": "download",
+      "name": "下载",
+      "kind": "plugin",
+      "description": "离线下载与下载管理（直链、HLS、断点续传）",
+      "versions": [
+        {
+          "version": "1.0.14",
+          "abi": "armeabi-v7a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/download-armeabi-v7a.koreplugin",
+          "size": 47149,
+          "sha256": "1030e2c4f4eb5d3e2c8b60ab537f1ee8279feb9a59d326581c6ef51acf9629b1",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
+        },
+        {
+          "version": "1.0.14",
+          "abi": "arm64-v8a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/download-arm64-v8a.koreplugin",
+          "size": 47146,
+          "sha256": "df3a308165eb4f50094bc1f0109ef18d09fc7d58146bc1adcdc5196f4f8df200",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+        }
+      ]
+    },
+    {
+      "id": "ijk",
+      "name": "IJK 播放器",
+      "kind": "plugin",
+      "description": "IJK 播放引擎",
+      "versions": [
+        {
+          "version": "1.0.4",
+          "abi": "armeabi-v7a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/ijk-armeabi-v7a.koreplugin",
+          "size": 5844268,
+          "sha256": "ed821e46fdcb211c1b773b86a239473045c44fd18d03c6276e80a0fe9c94dbc3",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
+        },
+        {
+          "version": "1.0.4",
+          "abi": "arm64-v8a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/ijk-arm64-v8a.koreplugin",
+          "size": 6252780,
+          "sha256": "c7ecd3ed23a45960e49c62a3d88dc6ef0a626df2dfc8c5a12ec4475bac2a2afb",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+        }
+      ]
+    },
+    {
+      "id": "java",
+      "name": "Java 运行时",
+      "kind": "plugin",
+      "description": "运行 Jar 爬虫与 Java 扩展",
+      "versions": [
+        {
+          "version": "1.0.3",
+          "abi": "armeabi-v7a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/java-armeabi-v7a.koreplugin",
+          "size": 15837,
+          "sha256": "c3b0471937074fd1ef7da21fb0a3549d741e83a683ab12ce566c0de25b2092d6",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
+        },
+        {
+          "version": "1.0.3",
+          "abi": "arm64-v8a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/java-arm64-v8a.koreplugin",
+          "size": 15835,
+          "sha256": "62f7fd20838c4ec1c10f39a9ec2c37eb07e46e0a63313cb06d6c9c1884399633",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+        }
+      ]
+    },
+    {
+      "id": "media3",
+      "name": "EXO 播放器",
+      "kind": "plugin",
+      "description": "Exo / Media3 播放引擎",
+      "versions": [
+        {
+          "version": "1.0.11",
+          "abi": "armeabi-v7a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/media3-armeabi-v7a.koreplugin",
+          "size": 13462872,
+          "sha256": "71cbc6ea5d938d55639845a4ad2bf91c54ff00901b43afffb23de678d8e39bbb",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
+        },
+        {
+          "version": "1.0.11",
+          "abi": "arm64-v8a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/media3-arm64-v8a.koreplugin",
+          "size": 14089435,
+          "sha256": "0cbc4e7cd38bf4c9c9567f46b377ed730383f1f33253fc805b0daa9af95e956f",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+        }
+      ]
+    },
+    {
+      "id": "mpv",
+      "name": "MPV 播放器",
+      "kind": "plugin",
+      "description": "MPV 播放引擎（Kino 源码适配层）",
+      "versions": [
+        {
+          "version": "1.1.9",
+          "abi": "arm64-v8a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/mpv-arm64-v8a.koreplugin",
+          "size": 20071029,
+          "sha256": "2eee81db97ac2c1913fc4d704565a76cefad794565bb1f49281c8c7b20581de2",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+        }
+      ]
+    },
+    {
+      "id": "node",
+      "name": "Node.js 运行时",
+      "kind": "plugin",
+      "description": "运行 Node.js 扩展与服务",
+      "versions": [
+        {
+          "version": "1.0.3",
+          "abi": "armeabi-v7a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/node-armeabi-v7a.koreplugin",
+          "size": 36272200,
+          "sha256": "b1b576fc0fd94907a84e26a74a82e1a32c0fc2299b9e579c70a25edd9ff754b0",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
+        },
+        {
+          "version": "1.0.3",
+          "abi": "arm64-v8a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/node-arm64-v8a.koreplugin",
+          "size": 37245213,
+          "sha256": "dbea08304c136e68e35849a65c5943ac5e0c82eae3b79017e1f9943dda45fcba",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+        }
+      ]
+    },
+    {
+      "id": "nodeprojects",
+      "name": "Node.js 项目管理器",
+      "kind": "plugin",
+      "description": "导入本地 Node.js 项目，安装 npm 依赖，独立启动、停止和查看实时日志",
+      "versions": [
+        {
+          "version": "1.0.3",
+          "abi": "armeabi-v7a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/nodeprojects-armeabi-v7a.koreplugin",
+          "size": 227469,
+          "sha256": "4bf23446bd773c845321f27c7411afb95c0120f206e86c1fcf894142a1284b1f",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
+        },
+        {
+          "version": "1.0.3",
+          "abi": "arm64-v8a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/nodeprojects-arm64-v8a.koreplugin",
+          "size": 227468,
+          "sha256": "e15392d09ef3fee5a8ce6b78826f199cca558090660a06bd6094ace243973241",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+        }
+      ]
+    },
+    {
+      "id": "python",
+      "name": "Python 运行时",
+      "kind": "plugin",
+      "description": "运行 Python 脚本",
+      "versions": [
+        {
+          "version": "1.0.4",
+          "abi": "armeabi-v7a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/python-armeabi-v7a.koreplugin",
+          "size": 12298739,
+          "sha256": "002d743c55c00b9afd6bf3f66373409dc86b42c49ae93cacbf9d12ed158cdc60",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
+        },
+        {
+          "version": "1.0.4",
+          "abi": "arm64-v8a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/python-arm64-v8a.koreplugin",
+          "size": 12948877,
+          "sha256": "e22c3e8bfa5d2c33d9ac0c03560957449598011ba16e98211a3e3c2b5efda41d",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+        }
+      ]
+    },
+    {
+      "id": "quickjs",
+      "name": "QuickJS 运行时",
+      "kind": "plugin",
+      "description": "运行 JavaScript 爬虫",
+      "versions": [
+        {
+          "version": "1.0.3",
+          "abi": "armeabi-v7a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/quickjs-armeabi-v7a.koreplugin",
+          "size": 880427,
+          "sha256": "4ff32c2f22f90002d58227fc5375f11673cda87cc8a6c08e83e2e2f199e40c7a",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
+        },
+        {
+          "version": "1.0.3",
+          "abi": "arm64-v8a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/quickjs-arm64-v8a.koreplugin",
+          "size": 929224,
+          "sha256": "a2b03f21775c800d44e49525803e21b045cc5db6e4aff057545ec314a2df6da7",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+        }
+      ]
+    },
+    {
+      "id": "ui",
+      "name": "界面插件",
+      "kind": "plugin",
+      "description": "首页、设置与播放界面",
+      "versions": [
+        {
+          "version": "1.0.37",
+          "abi": "armeabi-v7a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/ui-armeabi-v7a.koreplugin",
+          "size": 5396080,
+          "sha256": "59983ad7bcbed4a4394db9bb455162fc3a1725d0839ea68764461f45238312f4",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
+        },
+        {
+          "version": "1.0.37",
+          "abi": "arm64-v8a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/ui-arm64-v8a.koreplugin",
+          "size": 5396392,
+          "sha256": "986145216d77d9a7f6f62bd880d21582a9ce57c744e2e8065b0dd05d507b0b04",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+        }
+      ]
+    },
+    {
+      "id": "zhuiju",
+      "name": "追剧",
+      "kind": "plugin",
+      "description": "追剧推荐、追更周历、详情页追更与剧评、高级配置",
+      "versions": [
+        {
+          "version": "1.0.13",
+          "abi": "armeabi-v7a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/zhuiju-armeabi-v7a.koreplugin",
+          "size": 637273,
+          "sha256": "a7b02e6ea064c37098cb04bb717c53268c799388f4b2cb1fe15df66f4474ff4b",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
+        },
+        {
+          "version": "1.0.13",
+          "abi": "arm64-v8a",
+          "url": "https://github.com/Aouky7/kino-market/releases/download/v2.0.0-kino/zhuiju-arm64-v8a.koreplugin",
+          "size": 637272,
+          "sha256": "92fbff13195bc2e3802c192d1e1c3e4eb94b47c8653b415d575c0d281a5d933e",
+          "publishedAt": "2026-12-24T07:32:50Z",
+          "minSdk": 26,
+          "minHostApi": 1,
+          "maxHostApi": 1,
+          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+        }
+      ]
+    }
+  ]
+}
