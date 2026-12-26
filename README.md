@@ -9,3 +9,7 @@ Kino 2.0.0 本体与 23 个配套插件的官方 JSON 市场源（新正式签�
 - 说明：`newkey` 分支为历史过渡地址，保持同步可用；后续正式更新统一发布在本 `main` 分支。
 
 安装前由本体自动校验插件签名、`guardSha256` 与 `sha256`。
+
+## 插件源码目录
+
+插件源码（4 个内置扩展 `ext/`、MPV Java 适配层 `player-mpv/`）自 2026-12-26 起维护在本库 `plugins-src/` 目录，附带插件接口说明与新扩展起步模板，见 `plugins-src/README.md`。编译封包时本体工程 `Aouky7/kino` 会自动读取该目录源码（默认读取并排的 `../kino-market/plugins-src`）。
