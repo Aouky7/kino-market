@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "name": "Kino 插件市场",
-  "description": "Kino 2.0.0 本体与配套插件（与 Aouky7/kino v2.0.0-kino 同一构建、同一签名）。",
-  "updatedAt": "2026-12-24T07:32:50Z",
+  "name": "Kino 测试市场 · MPV 1.1.10",
+  "description": "Kino 2.0.0 测试签名版与 12 个 arm64-v8a 测试插件（新测试签名 8e95cba7…；用于验证 MPV 插件 1.1.10 修复；仅供测试，不可与正式版混装）。",
+  "updatedAt": "2026-12-26T02:41:25Z",
   "mirrors": [
     {
       "name": "GH Proxy · com",
@@ -16,17 +16,17 @@
   "entries": [
     {
       "id": "host",
-      "name": "Kino 本体",
+      "name": "Kino 测试版",
       "kind": "host",
-      "description": "应用本体与插件管理（Kino 2.0.0，包名 com.koreplay.ownapp）。",
+      "description": "Kino 2.0.0 测试签名版（验证 MPV 1.1.10 修复，包名 com.koreplay.owntest，可与正式版共存）。",
       "versions": [
         {
           "version": "2.0.0",
           "abi": "all",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/Koreplay_Mobile_release-universal.apk",
-          "size": 16771339,
-          "sha256": "6c6529b7f239702fe589012814d513ae699b2f37c5e8d72eb7a972bd3c9a4010",
-          "publishedAt": "2026-12-24T07:32:50Z",
+          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/test/mpv-1.1.10/packages/Kino-test-2.0.0-owntest.apk",
+          "size": 16771331,
+          "sha256": "bf13ae4e12f80cd7420c8e1c4c6a76f2a61ae7252475acefdb130a237007a9aa",
+          "publishedAt": "2026-12-26T02:41:25Z",
           "versionCode": 2000000,
           "minSdk": 26,
           "hostApi": 1
@@ -41,27 +41,15 @@
       "versions": [
         {
           "version": "1.0.0",
-          "abi": "armeabi-v7a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/demo-armeabi-v7a.koreplugin",
-          "size": 66241,
-          "sha256": "f305db571cf576119fccb0c33a1381ab3e9ace929e569cdf2945af6e5ee7974f",
-          "publishedAt": "2026-12-24T07:32:50Z",
-          "minSdk": 26,
-          "minHostApi": 1,
-          "maxHostApi": 1,
-          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
-        },
-        {
-          "version": "1.0.0",
           "abi": "arm64-v8a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/demo-arm64-v8a.koreplugin",
-          "size": 66239,
-          "sha256": "7e7426f5817b7ca3064aabeecc8e0b64e6e8eeb6c9a709358bfc5be23e7eaf65",
-          "publishedAt": "2026-12-24T07:32:50Z",
+          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/test/mpv-1.1.10/packages/demo-arm64-v8a.koreplugin",
+          "size": 66303,
+          "sha256": "d2b40625559d2c4720373e04bc1cbff9ff85038c9fa3ac863e53314c0b5dad04",
+          "publishedAt": "2026-12-26T02:41:25Z",
           "minSdk": 26,
           "minHostApi": 1,
           "maxHostApi": 1,
-          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+          "guardSha256": "948dabfe8c32bf4d339ab8cabf33375580e4b4908e7e94095247d7ac402d31a7"
         }
       ]
     },
@@ -73,27 +61,15 @@
       "versions": [
         {
           "version": "1.0.14",
-          "abi": "armeabi-v7a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/download-armeabi-v7a.koreplugin",
-          "size": 47149,
-          "sha256": "1030e2c4f4eb5d3e2c8b60ab537f1ee8279feb9a59d326581c6ef51acf9629b1",
-          "publishedAt": "2026-12-24T07:32:50Z",
-          "minSdk": 26,
-          "minHostApi": 1,
-          "maxHostApi": 1,
-          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
-        },
-        {
-          "version": "1.0.14",
           "abi": "arm64-v8a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/download-arm64-v8a.koreplugin",
-          "size": 47146,
-          "sha256": "df3a308165eb4f50094bc1f0109ef18d09fc7d58146bc1adcdc5196f4f8df200",
-          "publishedAt": "2026-12-24T07:32:50Z",
+          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/test/mpv-1.1.10/packages/download-arm64-v8a.koreplugin",
+          "size": 47208,
+          "sha256": "c6d0596bdc0949099b8e935efd1de23dfc58a2a3c6105f8a2351008ca284b9cf",
+          "publishedAt": "2026-12-26T02:41:25Z",
           "minSdk": 26,
           "minHostApi": 1,
           "maxHostApi": 1,
-          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+          "guardSha256": "948dabfe8c32bf4d339ab8cabf33375580e4b4908e7e94095247d7ac402d31a7"
         }
       ]
     },
@@ -105,27 +81,15 @@
       "versions": [
         {
           "version": "1.0.4",
-          "abi": "armeabi-v7a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/ijk-armeabi-v7a.koreplugin",
-          "size": 5844268,
-          "sha256": "ed821e46fdcb211c1b773b86a239473045c44fd18d03c6276e80a0fe9c94dbc3",
-          "publishedAt": "2026-12-24T07:32:50Z",
-          "minSdk": 26,
-          "minHostApi": 1,
-          "maxHostApi": 1,
-          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
-        },
-        {
-          "version": "1.0.4",
           "abi": "arm64-v8a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/ijk-arm64-v8a.koreplugin",
-          "size": 6252780,
-          "sha256": "c7ecd3ed23a45960e49c62a3d88dc6ef0a626df2dfc8c5a12ec4475bac2a2afb",
-          "publishedAt": "2026-12-24T07:32:50Z",
+          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/test/mpv-1.1.10/packages/ijk-arm64-v8a.koreplugin",
+          "size": 6252845,
+          "sha256": "1307dd9fda0ceddca02b667b521d8c8505e651c7a5b520bd3ef3f1cba6844e46",
+          "publishedAt": "2026-12-26T02:41:25Z",
           "minSdk": 26,
           "minHostApi": 1,
           "maxHostApi": 1,
-          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+          "guardSha256": "948dabfe8c32bf4d339ab8cabf33375580e4b4908e7e94095247d7ac402d31a7"
         }
       ]
     },
@@ -137,27 +101,15 @@
       "versions": [
         {
           "version": "1.0.3",
-          "abi": "armeabi-v7a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/java-armeabi-v7a.koreplugin",
-          "size": 15837,
-          "sha256": "c3b0471937074fd1ef7da21fb0a3549d741e83a683ab12ce566c0de25b2092d6",
-          "publishedAt": "2026-12-24T07:32:50Z",
-          "minSdk": 26,
-          "minHostApi": 1,
-          "maxHostApi": 1,
-          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
-        },
-        {
-          "version": "1.0.3",
           "abi": "arm64-v8a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/java-arm64-v8a.koreplugin",
-          "size": 15835,
-          "sha256": "62f7fd20838c4ec1c10f39a9ec2c37eb07e46e0a63313cb06d6c9c1884399633",
-          "publishedAt": "2026-12-24T07:32:50Z",
+          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/test/mpv-1.1.10/packages/java-arm64-v8a.koreplugin",
+          "size": 15898,
+          "sha256": "e50e98ddd6b79978e3b1326c7c0c5e1a9732ae7d4fbc165f3bc50c60948671d1",
+          "publishedAt": "2026-12-26T02:41:25Z",
           "minSdk": 26,
           "minHostApi": 1,
           "maxHostApi": 1,
-          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+          "guardSha256": "948dabfe8c32bf4d339ab8cabf33375580e4b4908e7e94095247d7ac402d31a7"
         }
       ]
     },
@@ -169,27 +121,15 @@
       "versions": [
         {
           "version": "1.0.11",
-          "abi": "armeabi-v7a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/media3-armeabi-v7a.koreplugin",
-          "size": 13462872,
-          "sha256": "71cbc6ea5d938d55639845a4ad2bf91c54ff00901b43afffb23de678d8e39bbb",
-          "publishedAt": "2026-12-24T07:32:50Z",
-          "minSdk": 26,
-          "minHostApi": 1,
-          "maxHostApi": 1,
-          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
-        },
-        {
-          "version": "1.0.11",
           "abi": "arm64-v8a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/media3-arm64-v8a.koreplugin",
-          "size": 14089435,
-          "sha256": "0cbc4e7cd38bf4c9c9567f46b377ed730383f1f33253fc805b0daa9af95e956f",
-          "publishedAt": "2026-12-24T07:32:50Z",
+          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/test/mpv-1.1.10/packages/media3-arm64-v8a.koreplugin",
+          "size": 14089494,
+          "sha256": "fe85724ab1fb0cd56efe19af474bedc66fde8fab7fedf62ab04c2af0c498051f",
+          "publishedAt": "2026-12-26T02:41:25Z",
           "minSdk": 26,
           "minHostApi": 1,
           "maxHostApi": 1,
-          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+          "guardSha256": "948dabfe8c32bf4d339ab8cabf33375580e4b4908e7e94095247d7ac402d31a7"
         }
       ]
     },
@@ -200,16 +140,16 @@
       "description": "MPV 播放引擎（Kino 源码适配层）",
       "versions": [
         {
-          "version": "1.1.9",
+          "version": "1.1.10",
           "abi": "arm64-v8a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/mpv-arm64-v8a.koreplugin",
-          "size": 20071029,
-          "sha256": "2eee81db97ac2c1913fc4d704565a76cefad794565bb1f49281c8c7b20581de2",
-          "publishedAt": "2026-12-24T07:32:50Z",
+          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/test/mpv-1.1.10/packages/mpv-arm64-v8a.koreplugin",
+          "size": 20116656,
+          "sha256": "09cc801d45ccbbdadb032628caf984d089731619e7f9cccd3485e9e9246250b4",
+          "publishedAt": "2026-12-26T02:41:25Z",
           "minSdk": 26,
           "minHostApi": 1,
           "maxHostApi": 1,
-          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+          "guardSha256": "948dabfe8c32bf4d339ab8cabf33375580e4b4908e7e94095247d7ac402d31a7"
         }
       ]
     },
@@ -221,27 +161,15 @@
       "versions": [
         {
           "version": "1.0.3",
-          "abi": "armeabi-v7a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/node-armeabi-v7a.koreplugin",
-          "size": 36272200,
-          "sha256": "b1b576fc0fd94907a84e26a74a82e1a32c0fc2299b9e579c70a25edd9ff754b0",
-          "publishedAt": "2026-12-24T07:32:50Z",
-          "minSdk": 26,
-          "minHostApi": 1,
-          "maxHostApi": 1,
-          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
-        },
-        {
-          "version": "1.0.3",
           "abi": "arm64-v8a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/node-arm64-v8a.koreplugin",
-          "size": 37245213,
-          "sha256": "dbea08304c136e68e35849a65c5943ac5e0c82eae3b79017e1f9943dda45fcba",
-          "publishedAt": "2026-12-24T07:32:50Z",
+          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/test/mpv-1.1.10/packages/node-arm64-v8a.koreplugin",
+          "size": 37245297,
+          "sha256": "f70fb36a6f3b70f7c0f9732836bb3e55b2853d4d51906aabc8407fc584d4491d",
+          "publishedAt": "2026-12-26T02:41:25Z",
           "minSdk": 26,
           "minHostApi": 1,
           "maxHostApi": 1,
-          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+          "guardSha256": "948dabfe8c32bf4d339ab8cabf33375580e4b4908e7e94095247d7ac402d31a7"
         }
       ]
     },
@@ -253,27 +181,15 @@
       "versions": [
         {
           "version": "1.0.3",
-          "abi": "armeabi-v7a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/nodeprojects-armeabi-v7a.koreplugin",
-          "size": 227469,
-          "sha256": "4bf23446bd773c845321f27c7411afb95c0120f206e86c1fcf894142a1284b1f",
-          "publishedAt": "2026-12-24T07:32:50Z",
-          "minSdk": 26,
-          "minHostApi": 1,
-          "maxHostApi": 1,
-          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
-        },
-        {
-          "version": "1.0.3",
           "abi": "arm64-v8a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/nodeprojects-arm64-v8a.koreplugin",
-          "size": 227468,
-          "sha256": "e15392d09ef3fee5a8ce6b78826f199cca558090660a06bd6094ace243973241",
-          "publishedAt": "2026-12-24T07:32:50Z",
+          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/test/mpv-1.1.10/packages/nodeprojects-arm64-v8a.koreplugin",
+          "size": 227533,
+          "sha256": "c0d2d46b363c10101b797216daf9b39d734bde8e72977f6bf2b0f3b80da66561",
+          "publishedAt": "2026-12-26T02:41:25Z",
           "minSdk": 26,
           "minHostApi": 1,
           "maxHostApi": 1,
-          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+          "guardSha256": "948dabfe8c32bf4d339ab8cabf33375580e4b4908e7e94095247d7ac402d31a7"
         }
       ]
     },
@@ -285,27 +201,15 @@
       "versions": [
         {
           "version": "1.0.4",
-          "abi": "armeabi-v7a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/python-armeabi-v7a.koreplugin",
-          "size": 12298739,
-          "sha256": "002d743c55c00b9afd6bf3f66373409dc86b42c49ae93cacbf9d12ed158cdc60",
-          "publishedAt": "2026-12-24T07:32:50Z",
-          "minSdk": 26,
-          "minHostApi": 1,
-          "maxHostApi": 1,
-          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
-        },
-        {
-          "version": "1.0.4",
           "abi": "arm64-v8a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/python-arm64-v8a.koreplugin",
-          "size": 12948877,
-          "sha256": "e22c3e8bfa5d2c33d9ac0c03560957449598011ba16e98211a3e3c2b5efda41d",
-          "publishedAt": "2026-12-24T07:32:50Z",
+          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/test/mpv-1.1.10/packages/python-arm64-v8a.koreplugin",
+          "size": 12948884,
+          "sha256": "eed5c84744a5100526e31dfe6a44331f6f02d3edce928feaed4add34e1481802",
+          "publishedAt": "2026-12-26T02:41:25Z",
           "minSdk": 26,
           "minHostApi": 1,
           "maxHostApi": 1,
-          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+          "guardSha256": "948dabfe8c32bf4d339ab8cabf33375580e4b4908e7e94095247d7ac402d31a7"
         }
       ]
     },
@@ -317,27 +221,15 @@
       "versions": [
         {
           "version": "1.0.3",
-          "abi": "armeabi-v7a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/quickjs-armeabi-v7a.koreplugin",
-          "size": 880427,
-          "sha256": "4ff32c2f22f90002d58227fc5375f11673cda87cc8a6c08e83e2e2f199e40c7a",
-          "publishedAt": "2026-12-24T07:32:50Z",
-          "minSdk": 26,
-          "minHostApi": 1,
-          "maxHostApi": 1,
-          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
-        },
-        {
-          "version": "1.0.3",
           "abi": "arm64-v8a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/quickjs-arm64-v8a.koreplugin",
-          "size": 929224,
-          "sha256": "a2b03f21775c800d44e49525803e21b045cc5db6e4aff057545ec314a2df6da7",
-          "publishedAt": "2026-12-24T07:32:50Z",
+          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/test/mpv-1.1.10/packages/quickjs-arm64-v8a.koreplugin",
+          "size": 929289,
+          "sha256": "6627e9ab9c21e0ff78059a996574ef5c13620aec964d81bdcec4c2ccac070334",
+          "publishedAt": "2026-12-26T02:41:25Z",
           "minSdk": 26,
           "minHostApi": 1,
           "maxHostApi": 1,
-          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+          "guardSha256": "948dabfe8c32bf4d339ab8cabf33375580e4b4908e7e94095247d7ac402d31a7"
         }
       ]
     },
@@ -349,27 +241,15 @@
       "versions": [
         {
           "version": "1.0.37",
-          "abi": "armeabi-v7a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/ui-armeabi-v7a.koreplugin",
-          "size": 5396080,
-          "sha256": "59983ad7bcbed4a4394db9bb455162fc3a1725d0839ea68764461f45238312f4",
-          "publishedAt": "2026-12-24T07:32:50Z",
-          "minSdk": 26,
-          "minHostApi": 1,
-          "maxHostApi": 1,
-          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
-        },
-        {
-          "version": "1.0.37",
           "abi": "arm64-v8a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/ui-arm64-v8a.koreplugin",
-          "size": 5396392,
-          "sha256": "986145216d77d9a7f6f62bd880d21582a9ce57c744e2e8065b0dd05d507b0b04",
-          "publishedAt": "2026-12-24T07:32:50Z",
+          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/test/mpv-1.1.10/packages/ui-arm64-v8a.koreplugin",
+          "size": 5396446,
+          "sha256": "4dc5c4df3388baf66bf2e285343ac07a898b5ba7a9bdc1dd6ffd9ab6a32d0bbf",
+          "publishedAt": "2026-12-26T02:41:25Z",
           "minSdk": 26,
           "minHostApi": 1,
           "maxHostApi": 1,
-          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+          "guardSha256": "948dabfe8c32bf4d339ab8cabf33375580e4b4908e7e94095247d7ac402d31a7"
         }
       ]
     },
@@ -381,27 +261,15 @@
       "versions": [
         {
           "version": "1.0.13",
-          "abi": "armeabi-v7a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/zhuiju-armeabi-v7a.koreplugin",
-          "size": 637273,
-          "sha256": "a7b02e6ea064c37098cb04bb717c53268c799388f4b2cb1fe15df66f4474ff4b",
-          "publishedAt": "2026-12-24T07:32:50Z",
-          "minSdk": 26,
-          "minHostApi": 1,
-          "maxHostApi": 1,
-          "guardSha256": "83b192f09be7c83572098c8f63956aec97ce9247ec17d954a6860452e02c28e7"
-        },
-        {
-          "version": "1.0.13",
           "abi": "arm64-v8a",
-          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/main/packages/zhuiju-arm64-v8a.koreplugin",
-          "size": 637272,
-          "sha256": "92fbff13195bc2e3802c192d1e1c3e4eb94b47c8653b415d575c0d281a5d933e",
-          "publishedAt": "2026-12-24T07:32:50Z",
+          "url": "https://raw.githubusercontent.com/Aouky7/kino-market/test/mpv-1.1.10/packages/zhuiju-arm64-v8a.koreplugin",
+          "size": 637334,
+          "sha256": "a59c616c06b1989080f45bbe12dce16587e0ef953b3e485051f4ccdb42c0f409",
+          "publishedAt": "2026-12-26T02:41:25Z",
           "minSdk": 26,
           "minHostApi": 1,
           "maxHostApi": 1,
-          "guardSha256": "bcd0ec7a6efe3e8c745bf9061bbb506a054ef9018403e831bea70c34f0a43ce5"
+          "guardSha256": "948dabfe8c32bf4d339ab8cabf33375580e4b4908e7e94095247d7ac402d31a7"
         }
       ]
     }

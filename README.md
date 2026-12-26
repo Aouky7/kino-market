@@ -1,9 +1,10 @@
-# Kino 插件市场源
+# Kino 测试插件市场（MPV 1.1.10 修复验证）
 
-Kino 2.0.0 本体与 23 个配套插件的 JSON 市场源，供 Koreplay / Kino 的「插件市场 → 添加 JSON 市场源」使用。
+本分支 `test/mpv-1.1.10` 是**测试签名**的 Kino 2.0.0 与配套插件，用于验证 MPV 插件 1.1.10 的修复。
 
-- 市场源地址：https://raw.githubusercontent.com/Aouky7/kino-market/main/catalog.json
-- 下载线路（可选）：https://gh-proxy.com/ 或 https://gh-proxy.org/
-- 安装包：`packages/` 目录（与 Aouky7/kino 的 v2.0.0-kino 同一次构建、同一签名），另在 Release `v2.0.0-kino` 有备份
-
-catalog.json 中每个插件都带与本体一致的 `guardSha256`、`minHostApi`/`maxHostApi` 与 `sha256`，安装前由 App 校验。
+- 市场源地址：`https://raw.githubusercontent.com/Aouky7/kino-market/test/mpv-1.1.10/catalog.json`
+- 测试签名证书 SHA-256：`8e95cba758e174a7a55f10db914f24cd2eec303955a57e8af196ddd0974183e9`（新生成的测试证书，非正式签名）
+- 测试包名：`com.koreplay.owntest`（可与正式版 Kino 共存，需单独安装测试版宿主）
+- 安装包：`packages/`（测试宿主 APK + 12 个 arm64-v8a 插件；MPV 为 1.1.10）
+- 修复内容：kino 本体 ProGuard 增加 `com.koreplay.player.mpv.**` 与 `is.xyz.mpv.**` 的 keep 规则；MPV 插件 dex 从 2,140 字节恢复为 85,084 字节，包含 MpvPlayerFactory、MpvPlayer 全部方法、MPVLib 回调与 resolveCencKey。
+- 正式版（main 分支）仍为正式签名包，不受本分支影响。
