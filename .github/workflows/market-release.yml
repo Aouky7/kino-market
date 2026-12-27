@@ -1,0 +1,44 @@
+name: Market release
+
+# 由 Aouky7/kino 的发布工作流推送同名 tag 触发：
+# 把当前 main 的 packages/ 与 catalog.json 挂到该 tag 的 GitHub Release。
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: '要发布的 tag（需已存在）'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.tag || github.ref }}
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          set -euo pipefail
+          mapfile -t FILES < <(find packages -maxdepth 1 -type f | sort)
+          FILES+=("catalog.json")
+          if [ "${#FILES[@]}" -lt 2 ]; then
+            echo "::error::packages/ 为空"
+            exit 1
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "Release $TAG 已存在，更新资产"
+            gh release upload "$TAG" "${FILES[@]}" --clobber
+          else
+            echo "创建 Release $TAG"
+            gh release create "$TAG" "${FILES[@]}" --title "Kino 插件市场源 $TAG" --generate-notes
+          fi
+          gh release view "$TAG" --json url,assets --jq '{url, assets: [.assets[] | {name, size}]}'
