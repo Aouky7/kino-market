@@ -35,8 +35,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Movie
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -46,6 +49,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -62,6 +66,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -71,10 +77,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import coil3.request.CachePolicy
 import com.github.tvbox.osc.mobile.R
 import com.github.tvbox.osc.mobile.ext.zhuiju.recommend.EntryDef
 import com.github.tvbox.osc.mobile.ext.zhuiju.recommend.RecommendItem
 import com.github.tvbox.osc.mobile.ext.zhuiju.recommend.ShelfDef
+import com.github.tvbox.osc.mobile.tmdb.TmdbApi
 import com.github.tvbox.osc.mobile.tmdb.TmdbArtwork
 import com.github.tvbox.osc.mobile.ui.image.rememberPicModelFade
 import com.github.tvbox.osc.mobile.ui.adaptive.windowLayout
@@ -500,6 +508,59 @@ internal fun EmbyLogoBackdropCard(
     }
 }
 
+private val tmdbPosterFile = Regex("""/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)""", RegexOption.IGNORE_CASE)
+
+private fun RecommendItem.cardPosterUrl(widthPx: Int): String {
+    if (posterPath.isBlank()) return if (backdropPath.isBlank()) "" else fullBackdropPath
+    // 只给 TMDB 原始文件名选档，直链、带签名或请求头的地址沿用原有解析。
+    if ((tmdbId ?: 0) <= 0 || !tmdbPosterFile.matches(posterPath)) return fullPosterPath
+    val size = when {
+        widthPx <= 380 -> "w342"
+        widthPx <= 500 -> "w500"
+        else -> "w780"
+    }
+    return TmdbApi.getImageUrl(posterPath, size)
+}
+
+@Composable
+private fun RecommendPoster(
+    item: RecommendItem,
+    modifier: Modifier,
+    contentDescription: String? = item.title,
+    placeholderAlignment: Alignment = Alignment.Center,
+) {
+    // 宽度和可见性属于布局节点；同位置换图时不一定再次收到布局回调。
+    var widthPx by remember { mutableIntStateOf(0) }
+    var visible by remember { mutableStateOf(false) }
+    Box(
+        modifier = modifier
+            .onSizeChanged { widthPx = it.width }
+            .onVisibilityChanged(minFractionVisible = 0.01f) { visible = it },
+        contentAlignment = placeholderAlignment,
+    ) {
+        if (!visible || widthPx <= 0) return@Box
+        val url = remember(item, widthPx) { item.cardPosterUrl(widthPx) }
+        val model = rememberPicModelFade(url, crossfadeMs = 0)
+        var failed by remember(url) { mutableStateOf(false) }
+        var retry by remember(url) { mutableStateOf(false) }
+        when {
+            model == null -> Icon(Icons.Rounded.Movie, null, tint = Prism.colors.textMuted)
+            failed -> IconButton(onClick = { retry = true; failed = false }, modifier = Modifier.size(48.dp)) {
+                Icon(Icons.Rounded.Refresh, "重新加载《${item.title}》海报", tint = Prism.colors.textSecondary)
+            }
+            else -> AsyncImage(
+                model = remember(model, retry) {
+                    if (retry) model.newBuilder().diskCachePolicy(CachePolicy.WRITE_ONLY).build() else model
+                },
+                contentDescription = contentDescription,
+                contentScale = ContentScale.Crop,
+                onError = { failed = true },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+    }
+}
+
 /** 纯净 2:3 电影海报卡：画面零贴纸，浅色下像画廊挂画一样带柔和投影 */
 @Composable
 internal fun EmbyPurePosterCard(
@@ -520,7 +581,8 @@ internal fun EmbyPurePosterCard(
             .prismPressScale()
             .clickable(onClick = onClick),
     ) {
-        Box(
+        RecommendPoster(
+            item = item,
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
@@ -528,14 +590,7 @@ internal fun EmbyPurePosterCard(
                 .clip(shape)
                 .background(c.surfaceAlt)
                 .border(0.55.dp, c.hairline, shape),
-        ) {
-            AsyncImage(
-                model = rememberPicModelFade(item.fullPosterPath.ifEmpty { item.fullBackdropPath }),
-                contentDescription = item.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
+        )
         Spacer(Modifier.height(7.dp))
         Text(
             text = item.title,
@@ -699,7 +754,8 @@ internal fun FanSpreadDeckCard(
             ) {
                 if (top3.size >= 2) {
                     FanMiniPoster(
-                        url = top3[1].fullPosterPath.ifEmpty { top3[1].fullBackdropPath },
+                        item = top3[1],
+                        placeholderAlignment = Alignment.CenterStart,
                         width = miniWidth,
                         height = miniHeight,
                         modifier = Modifier
@@ -714,7 +770,8 @@ internal fun FanSpreadDeckCard(
                 }
                 if (top3.size >= 3) {
                     FanMiniPoster(
-                        url = top3[2].fullPosterPath.ifEmpty { top3[2].fullBackdropPath },
+                        item = top3[2],
+                        placeholderAlignment = Alignment.CenterEnd,
                         width = miniWidth,
                         height = miniHeight,
                         modifier = Modifier
@@ -729,7 +786,7 @@ internal fun FanSpreadDeckCard(
                 }
                 if (top3.isNotEmpty()) {
                     FanMiniPoster(
-                        url = top3[0].fullPosterPath.ifEmpty { top3[0].fullBackdropPath },
+                        item = top3[0],
                         width = miniWidth,
                         height = miniHeight,
                         elevated = true,
@@ -775,16 +832,20 @@ internal fun FanSpreadDeckCard(
 
 @Composable
 private fun FanMiniPoster(
-    url: String,
+    item: RecommendItem,
     width: Dp = 72.dp,
     height: Dp = 104.dp,
     modifier: Modifier = Modifier,
+    placeholderAlignment: Alignment = Alignment.Center,
     elevated: Boolean = false,
     accent: Color = Color.White,
 ) {
     val c = Prism.colors
     val shape = RoundedCornerShape(10.dp)
-    Box(
+    RecommendPoster(
+        item = item,
+        contentDescription = null,
+        placeholderAlignment = placeholderAlignment,
         modifier = modifier
             .width(width)
             .height(height)
@@ -796,14 +857,7 @@ private fun FanMiniPoster(
                 if (elevated) Color.White.copy(alpha = if (c.isDark) 0.40f else 0.90f) else c.hairline,
                 shape,
             ),
-    ) {
-        AsyncImage(
-            model = rememberPicModelFade(url),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
-    }
+    )
 }
 
 /** 流媒体品牌卡（本身采用品牌深色电影质感，在浅色瓷白画廊上形成高级视觉锚点） */
@@ -1007,12 +1061,7 @@ internal fun ImaxGlassTicketCard(
             .prismBorder(shape, accent, 0.65.dp)
             .clickable(onClick = onClick),
     ) {
-        AsyncImage(
-            model = rememberPicModelFade(item.fullPosterPath.ifEmpty { item.fullBackdropPath }),
-            contentDescription = item.title,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.fillMaxSize(),
-        )
+        RecommendPoster(item = item, modifier = Modifier.fillMaxSize())
         Box(
             Modifier
                 .fillMaxSize()
