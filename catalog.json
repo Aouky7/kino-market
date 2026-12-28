@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "name": "Kino 插件市场",
-  "description": "Kino 2.0.0 本体与 23 个配套插件（MPV 1.1.11；新正式签名基线，与本库本体包严格同签名、同 guard 派生体系）。",
+  "description": "Kino 本体与配套插件。升级时请先更新本体，重新打开后更新界面插件和其他已安装的插件。",
   "updatedAt": "2026-12-26T11:35:14Z",
   "mirrors": [
     {
@@ -18,7 +18,7 @@
       "id": "host",
       "name": "Kino 本体",
       "kind": "host",
-      "description": "应用本体与插件管理（Kino 2.0.0，包名 com.koreplay.ownapp，新正式签名，MPV 修复版）。",
+      "description": "应用本体与插件管理（com.koreplay.ownapp）。如提示「需要同一发布中的配套本体」，请先更新此项。",
       "versions": [
         {
           "version": "2.0.0",
