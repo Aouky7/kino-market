@@ -68,7 +68,6 @@ import com.github.tvbox.osc.mobile.extension.SettingsEntry
 import com.github.tvbox.osc.mobile.extension.TmdbAction
 import com.github.tvbox.osc.mobile.tmdb.TmdbStore
 import com.github.tvbox.osc.mobile.ui.settings.SettingsTint
-import java.util.concurrent.atomic.AtomicLong
 
 /**
  * 追剧扩展：追更与剧评设置（Trakt 账号、剧评服务）、追剧推荐设置、推荐页、追更周历、详情页追更/剧评页签、TMDB 页追更/剧评面板。
@@ -227,11 +226,24 @@ class PluginEntry : MobileExtension {
 
 /**
  * 播放 → 追更：已追更的剧把播放位置写进追更条目（周历里能接着看），
- * 对得上季/集号时看到 85% 自动标记看过（同步到 Trakt），对不上就不报（见 [EpisodeMapper]）。
+ * 对得上季/集号时播放达到 85% 或确认播完会自动标记看过（同步到 Trakt），对不上就不报（见 [EpisodeMapper]）。
  */
 private class PlaybackSync : PlaybackListener {
-    private val lastRecord = AtomicLong(0)
+    private var lastRecordAt = 0L
+    private var lastRecordIdentity: String? = null
     private val markGate = PlaybackMarkGate()
+
+    private fun shouldRecord(identity: String, now: Long, completed: Boolean): Boolean =
+        synchronized(this) {
+            if (!completed && identity == lastRecordIdentity &&
+                now - lastRecordAt in 0 until 10_000L
+            ) {
+                return@synchronized false
+            }
+            lastRecordIdentity = identity
+            lastRecordAt = now
+            true
+        }
 
     override fun onProgress(progress: PlaybackProgress) {
         if (progress.position <= 0) return
@@ -258,7 +270,7 @@ private class PlaybackSync : PlaybackListener {
         var isMarked = mapped != null && follow.progress.isWatched(mapped.season, mapped.episode)
         val crossed = markGate.crossed(
             mapped?.let { "${progress.sourceKey}:${progress.vodId}:${follow.key}:${it.season}:${it.episode}" },
-            fraction >= 0.85f && progress.duration >= 60_000,
+            (progress.completed || fraction >= 0.85f) && progress.duration >= 60_000,
         )
         if (mapped != null && !isMarked && crossed) {
             ZhuijuFollowStore.setWatched(follow.key, mapped.season, listOf(mapped.episode), true)
@@ -277,9 +289,12 @@ private class PlaybackSync : PlaybackListener {
                 at = now,
             ),
         )
-        // 播放位置：10 秒最多写一次
-        if (now - lastRecord.get() < 10_000) return
-        lastRecord.set(now)
+        // 同一集进度最多每 10 秒记一次；换集和播完立即更新，避免连续追剧停在上一集。
+        val recordIdentity = listOf(
+            follow.key, progress.sourceKey, progress.vodId,
+            progress.episodeName.orEmpty(), progress.episodeIndex?.toString().orEmpty(),
+        ).joinToString("\u0000")
+        if (!shouldRecord(recordIdentity, now, progress.completed)) return
         ZhuijuFollowStore.recordPlay(
             follow.key,
             ZhuijuPlayRecord(

@@ -441,7 +441,7 @@ private fun FollowBody(
                         when {
                             playing.marked -> "已标记看过"
                             playing.season == null || playing.episode == null -> "对不上集号，不会自动标记"
-                            else -> "看到 85% 自动标记"
+                            else -> "85% 或播完自动标记"
                         },
                         fontSize = 11.sp,
                         color = style.textMuted,
