@@ -29,7 +29,7 @@ import is.xyz.mpv.MPVLib;
 import xyz.doikki.videoplayer.player.AbstractPlayer;
 import xyz.doikki.videoplayer.render.RenderViewFactory;
 
-/** Doikki adapter for the process-wide, single-session MPV runtime 1.1.4 bridge. */
+/** Doikki adapter for the process-wide, single-session MPV runtime. */
 public final class MpvPlayer extends AbstractPlayer {
     private static final String TAG = "KoreMPV";
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
@@ -66,6 +66,9 @@ public final class MpvPlayer extends AbstractPlayer {
     private static final String RENDERER_MODE = "renderer_mode";
     private static final String DV_OUTPUT = "dv_output";
     private static final String DV_PROFILE7 = "dv_profile7";
+    private static final String DV_HDR10PLUS = "dv_hdr10plus";
+    private static final String VIDEO_DIRECT = "video_direct";
+    private static final String AUDIO_MODE = "audio_mode";
 
     private static int dvPreference(Context context, String key) {
         try {
@@ -75,10 +78,16 @@ public final class MpvPlayer extends AbstractPlayer {
 
     /** Optional UI bridge: never replace the normal factory unless this MPV session opts in. */
     public static RenderViewFactory dolbyVisionRenderFactory(Context context, Display display) {
-        int output = dvPreference(context, DV_OUTPUT);
-        boolean supported = output == MpvDolbyVision.AUTO && MpvDolbyVisionView.supportsDolbyVision(display);
-        return MpvDolbyVision.wantsDirect(output, getVideoDecodeMode(context), supported)
-                ? new MpvDolbyVisionView.Factory() : null;
+        int routes = MpvDolbyVision.routes(dvPreference(context, DV_OUTPUT), getVideoDecodeMode(context),
+                dvPreference(context, VIDEO_DIRECT), dvPreference(context, DV_PROFILE7),
+                dvPreference(context, DV_HDR10PLUS), MpvDolbyVisionView.screen(display), true);
+        return routes != 0 ? new MpvDolbyVisionView.Factory() : null;
+    }
+
+    /** Older UI and MPV plugins can still use the original factory and preference ranges. */
+    public static int getAudioDecodeMode(Context context) {
+        int mode = dvPreference(context, AUDIO_MODE);
+        return mode >= 0 && mode <= 3 ? mode : 0;
     }
 
     public static int getVideoDecodeMode(Context context) {
@@ -93,16 +102,16 @@ public final class MpvPlayer extends AbstractPlayer {
         context.getSharedPreferences(DECODER_PREFS, Context.MODE_PRIVATE).edit().putInt(VIDEO_MODE, mode).apply();
     }
 
-    /** 0 = vo=gpu (OpenGL), 1 = vo=gpu-next (libplacebo). Applied on the next playback. */
+    /** 0 = gpu, 1 = gpu-next (OpenGL ES), 2 = gpu-next (prefer Vulkan). */
     public static int getRendererMode(Context context) {
         try {
             int mode = context.getSharedPreferences(DECODER_PREFS, Context.MODE_PRIVATE).getInt(RENDERER_MODE, 0);
-            return mode >= 0 && mode <= 1 ? mode : 0;
+            return mode >= 0 && mode <= 2 ? mode : 0;
         } catch (ClassCastException invalidPreference) { return 0; }
     }
 
     public static void setRendererMode(Context context, int mode) {
-        if (mode < 0 || mode > 1) throw new IllegalArgumentException("MPV renderer mode must be 0..1");
+        if (mode < 0 || mode > 2) throw new IllegalArgumentException("MPV renderer mode must be 0..2");
         context.getSharedPreferences(DECODER_PREFS, Context.MODE_PRIVATE).edit().putInt(RENDERER_MODE, mode).apply();
     }
 
@@ -115,7 +124,8 @@ public final class MpvPlayer extends AbstractPlayer {
     // These fields are used only on WORK.
     private Surface surface;
     private Surface osdSurface;
-    private boolean displaySupportsDv;
+    private final MpvDolbyVision.Screen windowScreen;
+    private MpvDolbyVision.Screen screen;
     private String osdSize;
     private String source;
     private String headerFields = "";
@@ -134,6 +144,7 @@ public final class MpvPlayer extends AbstractPlayer {
     private String audioError = "";
 
     public MpvPlayer(Context context) {
+        windowScreen = screen = MpvDolbyVisionView.windowScreen(context);
         Context app = context.getApplicationContext();
         this.context = app == null ? context : app;
     }
@@ -466,14 +477,14 @@ public final class MpvPlayer extends AbstractPlayer {
     }
 
     @Override public void setSurface(Surface value) {
-        setSurfaces(value, null, false);
+        setSurfaces(value, null, windowScreen);
     }
 
-    void setSurfaces(Surface video, Surface osd, boolean supported) {
+    void setSurfaces(Surface video, Surface osd, MpvDolbyVision.Screen display) {
         post(() -> {
             surface = video;
             osdSurface = osd;
-            displaySupportsDv = supported;
+            screen = display;
             if (ownsSession()) active.updateSurface();
             drain();
         });
@@ -491,7 +502,7 @@ public final class MpvPlayer extends AbstractPlayer {
         post(() -> {
             osdSurface = null;
             osdSize = null;
-            if (ownsSession() && active.direct) active.updateOsdSurface(null);
+            if (ownsSession() && active.routes != 0) active.updateOsdSurface(null);
         });
     }
 
@@ -747,7 +758,7 @@ public final class MpvPlayer extends AbstractPlayer {
         final String source, headers;
         final long startMs;
         final int decoderMode;
-        final int dvOutput, dvProfile7;
+        final int dvOutput, dvProfile7, hdr10Plus, videoDirect, audioMode;
         final int bufferMode;
         Request(MpvPlayer player, long epoch, Object token, String source, String headers, long startMs) {
             this.player = player; this.epoch = epoch; this.token = token; this.media = player.mediaVersion.get();
@@ -755,7 +766,15 @@ public final class MpvPlayer extends AbstractPlayer {
             this.decoderMode = getVideoDecodeMode(player.context);
             this.dvOutput = dvPreference(player.context, DV_OUTPUT);
             this.dvProfile7 = dvPreference(player.context, DV_PROFILE7);
+            this.hdr10Plus = dvPreference(player.context, DV_HDR10PLUS);
+            this.videoDirect = dvPreference(player.context, VIDEO_DIRECT);
+            this.audioMode = getAudioDecodeMode(player.context);
             this.bufferMode = VodBufferMode.forPlayback(player.isLive());
+        }
+        int routes() {
+            Surface osd = player.osdSurface;
+            return MpvDolbyVision.routes(dvOutput, decoderMode, videoDirect, dvProfile7, hdr10Plus,
+                    player.screen, osd != null && osd.isValid());
         }
         boolean valid() {
             return !player.released && player.lifecycle.get() == epoch && player.mediaVersion.get() == media
@@ -807,14 +826,20 @@ public final class MpvPlayer extends AbstractPlayer {
         private boolean shutdownFailed;
         private Surface attached;
         private Surface attachedOsd;
-        private boolean direct;
+        private int routes;
         private long commandId;
         private int width, height, rotation;
         private double cacheTime;
         private String hwdecCurrent = "", videoDecoder = "", videoOutput = "";
         private static final String DV_PROFILE = "current-tracks/video/dolby-vision-profile";
         private static final String DV_SOURCE = "current-tracks/video/source-dolby-vision-profile";
+        private static final String HDR10_PLUS = "current-tracks/video/dolby-vision-hdr10plus-conversion";
+        private static final String P5_FALLBACK = "dolby-vision-p5-fallback-reason";
+        private static final String GPU_CONTEXT = "current-gpu-context";
+        private static final String[] DECODER_PROPERTIES = {"hwdec-current", "video-codec-name", "current-vo",
+                DV_PROFILE, DV_SOURCE, HDR10_PLUS, P5_FALLBACK, GPU_CONTEXT};
         private String dvProfile = "", dvSource = "";
+        private String hdr10Plus = "", p5Fallback = "", gpuContext = "";
         private static final int MAX_TRACKS = 128;
         private final Set<Long> trackCommands = new HashSet<>();
         private boolean tracksRefreshQueued;
@@ -856,7 +881,8 @@ public final class MpvPlayer extends AbstractPlayer {
 
         void publishDecoder() {
             request.player.decoder = new DecoderSnapshot(this, request.decoderMode, hwdecCurrent, videoDecoder, videoOutput,
-                    MpvDolbyVision.trackInfo(dvSource, dvProfile));
+                    MpvDolbyVision.trackInfo(dvSource, dvProfile)
+                            + MpvDolbyVision.outputInfo(gpuContext, p5Fallback, hdr10Plus));
         }
         void setDecoderProperty(String name, String value) {
             String clean = cleanDecoderValue(value);
@@ -865,17 +891,15 @@ public final class MpvPlayer extends AbstractPlayer {
             else if ("current-vo".equals(name)) videoOutput = clean;
             else if (DV_PROFILE.equals(name)) dvProfile = clean;
             else if (DV_SOURCE.equals(name)) dvSource = clean;
+            else if (HDR10_PLUS.equals(name)) hdr10Plus = clean;
+            else if (P5_FALLBACK.equals(name)) p5Fallback = clean;
+            else if (GPU_CONTEXT.equals(name)) gpuContext = clean;
             else return;
-            publishDecoder();
         }
         void refreshDecoder() {
             if (!valid() || !loaded) return;
             try {
-                String value = MPVLib.getPropertyString("hwdec-current"); if (value != null) hwdecCurrent = value;
-                value = MPVLib.getPropertyString("video-codec-name"); if (value != null) videoDecoder = value;
-                value = MPVLib.getPropertyString("current-vo"); if (value != null) videoOutput = value;
-                dvProfile = cleanDecoderValue(MPVLib.getPropertyString(DV_PROFILE));
-                dvSource = cleanDecoderValue(MPVLib.getPropertyString(DV_SOURCE));
+                for (String property : DECODER_PROPERTIES) setDecoderProperty(property, MPVLib.getPropertyString(property));
                 publishDecoder();
             } catch (RuntimeException | LinkageError error) {
                 Log.w(TAG, "decoder_query_failed id=" + id, error);
@@ -986,22 +1010,32 @@ public final class MpvPlayer extends AbstractPlayer {
                 applyConfig();
                 option("config", "no"); option("terminal", "no"); option("msg-level", "all=warn");
                 option("idle", "yes"); option("keep-open", "no");
-                option("vo", getRendererMode(request.player.context) == 1 ? "gpu-next" : "gpu");
-                option("gpu-context", "android"); option("gpu-api", "opengl");
+                int renderer = getRendererMode(request.player.context);
+                option("vo", renderer == 0 ? "gpu" : "gpu-next");
+                option("gpu-context", renderer == 2 ? "androidvk,android" : "android");
+                option("gpu-api", renderer == 2 ? "vulkan,opengl" : "opengl");
                 option("ao", "audiotrack");
-                // Fixed passthrough: audiotrack forwards compressed frames when the route accepts them,
-                // tries IEC61937 next, and falls back to PCM decoding otherwise.
-                option("audio-spdif", "ac3,eac3,dts,dts-hd,truehd");
+                // Manual decoder selection is incompatible with compressed passthrough.
+                if (request.audioMode == 0) option("audio-spdif", "ac3,eac3,dts,dts-hd,truehd");
+                else option("audio-decoder-mode", MpvDolbyVision.audioDecoder(request.audioMode));
                 // Only the MPV dual SurfaceView factory supplies an overlay. A missing layer,
                 // old UI, TextureView or software decode must never leave mpv waiting for one.
-                Surface osd = request.player.osdSurface;
-                direct = MpvDolbyVision.useDirect(request.dvOutput, request.decoderMode,
-                        request.player.displaySupportsDv, osd != null && osd.isValid());
-                option("android-dolby-vision-output", direct ? "direct" : "configured");
+                routes = request.routes();
+                option("android-dovi-fel", "no");
+                option("android-dolby-vision-output", (routes & MpvDolbyVision.DV_DIRECT) != 0 ? "direct" : "configured");
+                option("android-prefer-direct-video-output", (routes & MpvDolbyVision.VIDEO_DIRECT) != 0 ? "yes" : "no");
+                option("demuxer-dovi-hdr10plus", (routes & MpvDolbyVision.HDR10_PLUS) != 0 ? "yes" : "no");
+                if (request.player.screen.peak > 0) {
+                    option("android-dolby-vision-peak", Integer.toString(request.player.screen.peak));
+                }
                 if (request.dvProfile7 != 0) {
                     option("demuxer-dovi-profile7", MpvDolbyVision.profile7(request.dvProfile7));
                 }
-                option("hwdec", MpvDolbyVision.hwdec(request.decoderMode, direct));
+                option("hwdec", MpvDolbyVision.hwdec(request.decoderMode, routes != 0));
+                if (request.decoderMode != 0) {
+                    option("video-software-only", request.decoderMode == 2 ? "yes" : "no");
+                    option("vd-mediacodec-mode", request.decoderMode == 1 ? "hardware" : "auto");
+                }
                 option("hwdec-software-fallback", request.decoderMode == 1 ? "no" : "yes");
                 option("pause", "yes");
                 // Default rendering respects ASS styling; optional subtitle failures are nonfatal.
@@ -1022,7 +1056,7 @@ public final class MpvPlayer extends AbstractPlayer {
                 observe("track-list", 0);
                 observe("osd-height", 4);
                 observeAudio();
-                for (String property : new String[]{"hwdec-current", "video-codec-name", "current-vo", DV_PROFILE, DV_SOURCE}) observe(property, 1);
+                for (String property : DECODER_PROPERTIES) observe(property, 1);
                 command("loadfile", request.source, "replace");
             } catch (RuntimeException | LinkageError error) {
                 fail(error.toString());
@@ -1064,14 +1098,13 @@ public final class MpvPlayer extends AbstractPlayer {
             if (!valid() || !initialized) return;
             Surface next = request.player.surface;
             if (next != null && !next.isValid()) next = null;
-            if (direct) {
+            if (routes != 0) {
                 Surface osd = request.player.osdSurface;
                 // Recreated video, but the overlay timed out or the active display changed.
-                if (next != null && !MpvDolbyVision.useDirect(request.dvOutput, request.decoderMode,
-                        request.player.displaySupportsDv, osd != null && osd.isValid())) {
+                if (next != null && (routes & request.routes()) != routes) {
                     fallBackToRenderer();
                 }
-                updateOsdSurface(next != null && direct ? osd : null);
+                updateOsdSurface(next != null && routes != 0 ? osd : null);
             }
             if (next == attached) return;
             if (next == null) MPVLib.detachSurface();
@@ -1102,9 +1135,11 @@ public final class MpvPlayer extends AbstractPlayer {
         }
 
         void fallBackToRenderer() {
-            if (!direct) return;
-            direct = false;
+            if (routes == 0) return;
+            routes = 0;
             command("set", "android-dolby-vision-output", "configured");
+            command("set", "android-prefer-direct-video-output", "no");
+            command("set", "demuxer-dovi-hdr10plus", "no");
             if (request.decoderMode == 0) command("set", "hwdec", "auto");
         }
 
@@ -1672,9 +1707,13 @@ public final class MpvPlayer extends AbstractPlayer {
             callback(() -> { if (valid()) property(name, value); });
         }
         void property(String name, Object value) {
-            if (value == null && (DV_PROFILE.equals(name) || DV_SOURCE.equals(name) || "current-vo".equals(name))) {
-                setDecoderProperty(name, "");
-                return;
+            if (value == null || value instanceof String) {
+                for (String property : DECODER_PROPERTIES) {
+                    if (!property.equals(name)) continue;
+                    setDecoderProperty(name, (String) value);
+                    publishDecoder();
+                    return;
+                }
             }
             if ("audio-delay".equals(name) || "audio-pitch-correction".equals(name)) {
                 refreshAudioSoon();
@@ -1734,8 +1773,6 @@ public final class MpvPlayer extends AbstractPlayer {
                     if (flag) applySeek();
                 }
                 else if ("paused-for-cache".equals(name) && loaded) setBuffering(flag);
-            } else if (value instanceof String) {
-                setDecoderProperty(name, (String) value);
             }
             player.playing = loaded && !paused && !completed && !failed && !stopping;
         }

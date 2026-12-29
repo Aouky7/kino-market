@@ -9,6 +9,7 @@ import android.view.Surface;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
 
 import com.github.tvbox.osc.player.render.SurfaceRenderView;
@@ -29,16 +30,31 @@ final class MpvDolbyVisionView extends SurfaceRenderView {
         bind(true);
     };
 
-    static boolean supportsDolbyVision(Display display) {
-        if (Build.VERSION.SDK_INT < 24 || display == null) return false;
+    static MpvDolbyVision.Screen windowScreen(Context context) {
         try {
-            for (int type : display.getHdrCapabilities().getSupportedHdrTypes()) {
-                if (type == Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION) return true;
+            WindowManager windows = (WindowManager) context.getSystemService(Context.WINDOW_SERVICE);
+            return screen(windows == null ? null : windows.getDefaultDisplay());
+        } catch (RuntimeException ignored) {
+            return MpvDolbyVision.Screen.UNKNOWN;
+        }
+    }
+
+    static MpvDolbyVision.Screen screen(Display display) {
+        if (Build.VERSION.SDK_INT < 24 || display == null) return MpvDolbyVision.Screen.UNKNOWN;
+        try {
+            if (!display.isValid()) return MpvDolbyVision.Screen.UNKNOWN;
+            Display.HdrCapabilities caps = display.getHdrCapabilities();
+            boolean dv = false, plus = false;
+            int[] types = caps.getSupportedHdrTypes();
+            for (int type : types) {
+                if (type == Display.HdrCapabilities.HDR_TYPE_DOLBY_VISION) dv = true;
+                if (Build.VERSION.SDK_INT >= 29 && type == Display.HdrCapabilities.HDR_TYPE_HDR10_PLUS) plus = true;
             }
+            return new MpvDolbyVision.Screen(dv, plus, types.length == 0 ? 0 : caps.getDesiredMaxLuminance());
         } catch (RuntimeException ignored) {
             // Display removed during startup: stay on the configured renderer.
+            return MpvDolbyVision.Screen.UNKNOWN;
         }
-        return false;
     }
 
     static final class Factory extends RenderViewFactory {
@@ -119,14 +135,15 @@ final class MpvDolbyVisionView extends SurfaceRenderView {
         removeCallbacks(startWithoutOverlay);
         waiting = false;
         boolean bound = videoSurface != null;
-        player.setSurfaces(videoSurface, bound ? osdSurface : null, bound && supportsDolbyVision(getDisplay()));
+        player.setSurfaces(videoSurface, bound ? osdSurface : null,
+                bound ? screen(getDisplay()) : MpvDolbyVision.Screen.UNKNOWN);
     }
 
     @Override public void release() {
         removeCallbacks(startWithoutOverlay);
         getHolder().removeCallback(this);
         osd.getHolder().removeCallback(this);
-        if (player != null) player.setSurfaces(null, null, false);
+        if (player != null) player.setSurfaces(null, null, MpvDolbyVision.Screen.UNKNOWN);
         player = null;
         videoSurface = osdSurface = null;
         super.release();
