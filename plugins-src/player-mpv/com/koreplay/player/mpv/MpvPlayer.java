@@ -120,6 +120,7 @@ public final class MpvPlayer extends AbstractPlayer {
     public String getHwdecCurrent() { return currentDecoder().hwdec; }
     public String getVideoDecoder() { return currentDecoder().videoDecoder; }
     public String getVideoOutput() { return currentDecoder().videoOutput; }
+    public String getVideoInfo() { return currentDecoder().videoInfo(); }
 
     // These fields are used only on WORK.
     private Surface surface;
@@ -697,16 +698,20 @@ public final class MpvPlayer extends AbstractPlayer {
     }
 
     private static final class DecoderSnapshot {
-        static final DecoderSnapshot EMPTY = new DecoderSnapshot(null, 0, "", "", "", "");
+        static final DecoderSnapshot EMPTY = new DecoderSnapshot(null, 0, "", "", "", "", new LinkedHashMap<>());
         final Session session;
         final int requestedMode;
         final String hwdec, videoDecoder, videoOutput, dvInfo;
-        DecoderSnapshot(Session session, int requestedMode, String hwdec, String videoDecoder, String videoOutput, String dvInfo) {
+        final Map<String, String> videoValues;
+        DecoderSnapshot(Session session, int requestedMode, String hwdec, String videoDecoder, String videoOutput, String dvInfo,
+                        Map<String, String> videoValues) {
             this.session = session; this.requestedMode = requestedMode;
             this.hwdec = cleanDecoderValue(hwdec); this.videoDecoder = cleanDecoderValue(videoDecoder);
             this.videoOutput = cleanDecoderValue(videoOutput);
             this.dvInfo = dvInfo;
+            this.videoValues = java.util.Collections.unmodifiableMap(new LinkedHashMap<>(videoValues));
         }
+        String videoInfo() { return MpvDolbyVision.videoInfo(videoValues); }
         String info() {
             String requested = requestedMode == 1 ? "硬件" : requestedMode == 2 ? "FFmpeg 软件" : "自动";
             String actual = hwdec.isEmpty() ? "待确认" : "no".equalsIgnoreCase(hwdec) ? "FFmpeg 软件解码" : "硬件解码（" + hwdec + "）";
@@ -729,7 +734,7 @@ public final class MpvPlayer extends AbstractPlayer {
         DecoderSnapshot value = decoder;
         Session owner = value.session;
         return owner == null || owner.stopping || !owner.request.valid()
-                ? new DecoderSnapshot(null, getVideoDecodeMode(context), "", "", "", "") : value;
+                ? new DecoderSnapshot(null, getVideoDecodeMode(context), "", "", "", "", new LinkedHashMap<>()) : value;
     }
 
 
@@ -838,6 +843,11 @@ public final class MpvPlayer extends AbstractPlayer {
         private static final String GPU_CONTEXT = "current-gpu-context";
         private static final String[] DECODER_PROPERTIES = {"hwdec-current", "video-codec-name", "current-vo",
                 DV_PROFILE, DV_SOURCE, HDR10_PLUS, P5_FALLBACK, GPU_CONTEXT};
+        private static final String[] VIDEO_PROPERTIES = {
+                "video-params/pixelformat", "video-params/primaries", "video-params/gamma",
+                "video-params/colormatrix", "video-params/colorlevels",
+                "video-params/sig-peak", "container-fps"};
+        private final Map<String, String> videoValues = new LinkedHashMap<>();
         private String dvProfile = "", dvSource = "";
         private String hdr10Plus = "", p5Fallback = "", gpuContext = "";
         private static final int MAX_TRACKS = 128;
@@ -882,7 +892,7 @@ public final class MpvPlayer extends AbstractPlayer {
         void publishDecoder() {
             request.player.decoder = new DecoderSnapshot(this, request.decoderMode, hwdecCurrent, videoDecoder, videoOutput,
                     MpvDolbyVision.trackInfo(dvSource, dvProfile)
-                            + MpvDolbyVision.outputInfo(gpuContext, p5Fallback, hdr10Plus));
+                            + MpvDolbyVision.outputInfo(gpuContext, p5Fallback, hdr10Plus), videoValues);
         }
         void setDecoderProperty(String name, String value) {
             String clean = cleanDecoderValue(value);
@@ -900,6 +910,9 @@ public final class MpvPlayer extends AbstractPlayer {
             if (!valid() || !loaded) return;
             try {
                 for (String property : DECODER_PROPERTIES) setDecoderProperty(property, MPVLib.getPropertyString(property));
+                for (String property : VIDEO_PROPERTIES) {
+                    videoValues.put(property, cleanDecoderValue(MPVLib.getPropertyString(property)));
+                }
                 publishDecoder();
             } catch (RuntimeException | LinkageError error) {
                 Log.w(TAG, "decoder_query_failed id=" + id, error);
@@ -1725,6 +1738,7 @@ public final class MpvPlayer extends AbstractPlayer {
             if ("aid".equals(name) || "speed".equals(name)) refreshAudioSoon();
             if ("track-list".equals(name) || "track-list/count".equals(name)
                     || "aid".equals(name) || "vid".equals(name) || "sid".equals(name) || "secondary-sid".equals(name)) {
+                if ("vid".equals(name)) refreshDecoder();
                 refreshTracksSoon();
                 return;
             }

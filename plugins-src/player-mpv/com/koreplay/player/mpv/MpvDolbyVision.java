@@ -1,5 +1,7 @@
 package com.koreplay.player.mpv;
 
+import java.util.Map;
+
 /** MPV-only settings. Neither the display policy nor the P7 mode comes from Media3. */
 final class MpvDolbyVision {
     static final int AUTO = 1, DIRECT = 2;
@@ -82,5 +84,30 @@ final class MpvDolbyVision {
         if (!fallback.isEmpty()) info += "；P5 回退：" + fallback;
         if ("yes".equals(conversion)) info += "；轨道已启用 HDR10+ 合成";
         return info;
+    }
+
+    /** Describes the decoded source only; output display mode is a separate question. */
+    static String videoInfo(Map<String, String> values) {
+        if (values == null) return "";
+        boolean present = false;
+        for (String value : values.values()) {
+            if (value != null && !value.isEmpty()) {
+                present = true;
+                break;
+            }
+        }
+        if (!present) return "";
+        return "像素格式：" + value(values, "video-params/pixelformat")
+                + "；色域：" + value(values, "video-params/primaries")
+                + "；传递函数：" + value(values, "video-params/gamma")
+                + "；色彩矩阵：" + value(values, "video-params/colormatrix")
+                + "；色阶：" + value(values, "video-params/colorlevels")
+                + "；片源信号峰值：" + value(values, "video-params/sig-peak")
+                + "；帧率：" + value(values, "container-fps");
+    }
+
+    private static String value(Map<String, String> values, String name) {
+        String value = values.get(name);
+        return value == null || value.isEmpty() ? "未知" : value;
     }
 }
