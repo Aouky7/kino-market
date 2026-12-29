@@ -11,11 +11,11 @@ import android.view.SurfaceHolder;
 
 import com.github.tvbox.osc.player.TrackInfo;
 import com.github.tvbox.osc.player.TrackInfoBean;
+import com.github.tvbox.osc.player.VodBufferMode;
 
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -698,10 +698,12 @@ public final class MpvPlayer extends AbstractPlayer {
         final String source, headers;
         final long startMs;
         final int decoderMode;
+        final int bufferMode;
         Request(MpvPlayer player, long epoch, Object token, String source, String headers, long startMs) {
             this.player = player; this.epoch = epoch; this.token = token; this.media = player.mediaVersion.get();
             this.source = source; this.headers = headers; this.startMs = startMs;
             this.decoderMode = getVideoDecodeMode(player.context);
+            this.bufferMode = VodBufferMode.forPlayback(player.isLive());
         }
         boolean valid() {
             return !player.released && player.lifecycle.get() == epoch && player.mediaVersion.get() == media
@@ -962,27 +964,19 @@ public final class MpvPlayer extends AbstractPlayer {
             int result = MPVLib.setOptionString(name, value);
             if (result < 0) throw new IllegalStateException("MPV option " + name + ": " + result);
         }
-        /** User mpv.conf lives in <files>/mpv/mpv.conf; the adapter's own options below override it. */
+        void optionalOption(String name, String value) {
+            try {
+                int result = MPVLib.setOptionString(name, value);
+                if (result < 0) Log.w(TAG, "mpv_conf_option_rejected " + name + " " + result);
+            } catch (RuntimeException error) {
+                Log.w(TAG, "mpv_conf_option_failed " + name, error);
+            }
+        }
+        /** Apply the preset even when there is no readable user config. */
         void applyConfig() {
             File file = mpvConfFile(request.player.context);
-            if (file == null || !file.isFile()) return;
-            byte[] data = readConf(file);
-            if (data == null) return;
-            for (String raw : new String(data, StandardCharsets.UTF_8).split("\r?\n")) {
-                String line = raw.trim();
-                if (line.isEmpty() || line.startsWith("#")) continue;
-                int eq = line.indexOf('=');
-                if (eq <= 0) continue;
-                String name = line.substring(0, eq).trim();
-                String value = line.substring(eq + 1).trim();
-                if (name.isEmpty() || value.isEmpty()) continue;
-                try {
-                    int result = MPVLib.setOptionString(name, value);
-                    if (result < 0) Log.w(TAG, "mpv_conf_option_rejected " + name + " " + result);
-                } catch (RuntimeException error) {
-                    Log.w(TAG, "mpv_conf_option_failed " + name, error);
-                }
-            }
+            byte[] config = file != null && file.isFile() ? readConf(file) : null;
+            MpvStartupOptions.apply(request.bufferMode, config, this::optionalOption);
         }
         void observe(String name, int format) {
             int result = MPVLib.observeProperty(name, format);
