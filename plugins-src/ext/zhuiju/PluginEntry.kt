@@ -24,6 +24,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -58,6 +60,7 @@ import com.github.tvbox.osc.mobile.extension.DoubanDataSource
 import com.github.tvbox.osc.mobile.extension.ExtensionNavigator
 import com.github.tvbox.osc.mobile.extension.ExtensionPage
 import com.github.tvbox.osc.mobile.extension.ExtensionRegistry
+import com.github.tvbox.osc.mobile.extension.ExtensionSettingsSearchLink
 import com.github.tvbox.osc.mobile.extension.LocalExtensionNavigator
 import com.github.tvbox.osc.mobile.extension.MobileExtension
 import com.github.tvbox.osc.mobile.extension.NavTab
@@ -68,6 +71,7 @@ import com.github.tvbox.osc.mobile.extension.SettingsEntry
 import com.github.tvbox.osc.mobile.extension.TmdbAction
 import com.github.tvbox.osc.mobile.tmdb.TmdbStore
 import com.github.tvbox.osc.mobile.ui.settings.SettingsTint
+import com.github.tvbox.osc.mobile.ui.settings.SettingsSearchFallbacks
 
 /**
  * 追剧扩展：追更与剧评设置（Trakt 账号、剧评服务）、追剧推荐设置、推荐页、追更周历、详情页追更/剧评页签、TMDB 页追更/剧评面板。
@@ -87,7 +91,21 @@ class PluginEntry : MobileExtension {
             override suspend fun trailers(id: String, type: String?) = DoubanLocal.trailers(id, type)
         })
 
-        registry.page(ExtensionPage(ZhuijuPages.SETTINGS) { onBack -> ZhuijuSettingsScreen(onBack = onBack) })
+        registry.page(ExtensionPage(ZhuijuPages.SETTINGS) { onBack ->
+            val auth by TraktAuth.state.collectAsStateWithLifecycle()
+            val sync by TraktSync.status.collectAsStateWithLifecycle()
+            val available = when (auth) {
+                is com.github.tvbox.osc.mobile.ext.zhuiju.trakt.TraktAuthState.Connected ->
+                    setOf("立即同步", "断开连接") + if (sync.localOnly > 0 && !sync.running) setOf("上传本机追更") else emptySet()
+                is com.github.tvbox.osc.mobile.ext.zhuiju.trakt.TraktAuthState.AwaitingBrowser -> setOf("粘贴授权链接")
+                com.github.tvbox.osc.mobile.ext.zhuiju.trakt.TraktAuthState.Disconnected,
+                is com.github.tvbox.osc.mobile.ext.zhuiju.trakt.TraktAuthState.Failed -> setOf("用设备码连接")
+                else -> emptySet()
+            }
+            val fallbacks = (listOf("用设备码连接", "粘贴授权链接", "立即同步", "上传本机追更", "断开连接", "连接 Trakt") - available)
+                .associateWith { "Trakt" }
+            SettingsSearchFallbacks(fallbacks) { ZhuijuSettingsScreen(onBack = onBack) }
+        })
         // 外部浏览器授权跳回：koreplay://trakt/callback?code=…&state=…
         registry.deepLink(DeepLinkHandler("trakt") { uri -> TraktAuth.handleCallback(uri) })
         registry.onAppStart {
@@ -104,7 +122,10 @@ class PluginEntry : MobileExtension {
                 iconColor = SettingsTint.Amber,
                 value = { if (RecommendStore.enabled) "已启用" else "未启用" },
                 onClick = { it.openPage(ZhuijuPages.RECOMMEND_SETTING) },
-            ),
+            ).apply {
+                searchLinks = listOf("启用剧集推荐", "绑定站源", "启动时显示推荐页", "布局风格")
+                    .map { ExtensionSettingsSearchLink(it, "需先启用剧集推荐") }
+            },
         )
         registry.settingsEntry(
             SettingsEntry(
@@ -118,9 +139,17 @@ class PluginEntry : MobileExtension {
                     if (TraktAuth.isConnected) TraktAuth.user?.username?.takeIf { it.isNotBlank() } ?: "已连接 Trakt" else "未连接 Trakt"
                 },
                 onClick = { it.openPage(ZhuijuPages.SETTINGS) },
-            ),
+            ).apply {
+                searchLinks = listOf("用设备码连接", "粘贴授权链接", "立即同步", "上传本机追更", "断开连接", "Trakt 中转地址")
+                    .map { ExtensionSettingsSearchLink(it) } +
+                    ExtensionSettingsSearchLink("连接 Trakt", "追更同步 登录授权", anchor = "Trakt")
+            },
         )
-        registry.page(ExtensionPage(ZhuijuPages.RECOMMEND_SETTING) { onBack -> RecommendSettingScreen(onBack = onBack) })
+        registry.page(ExtensionPage(ZhuijuPages.RECOMMEND_SETTING) { onBack ->
+            val fallbacks = if (RecommendStore.enabled) emptyMap() else
+                listOf("绑定站源", "启动时显示推荐页", "布局风格").associateWith { "启用剧集推荐" }
+            SettingsSearchFallbacks(fallbacks) { RecommendSettingScreen(onBack = onBack) }
+        })
 
         registry.navTab(
             NavTab(
