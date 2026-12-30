@@ -104,7 +104,7 @@ class RecommendViewModel : ViewModel() {
                 viewModelScope.async {
                     val needLogos = def.style == ShelfStyle.LOGO_BACKDROP
                     val size = if (def.style == ShelfStyle.FAN_DECK) 5 else 14
-                    def to RecommendCatalog.load(def, pageSize = size, withLogo = needLogos, logoLimit = 8)
+                    def to RecommendCatalog.load(def, pageSize = size, withLogo = needLogos, logoLimit = 8, preview = true)
                 }
             }.awaitAll()
             val next = sectionItems.toMutableMap()

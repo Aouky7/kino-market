@@ -4,6 +4,7 @@ import android.util.Log
 import com.github.tvbox.osc.mobile.tmdb.TmdbApi
 import com.github.tvbox.osc.mobile.tmdb.TmdbItem
 import com.github.tvbox.osc.mobile.tmdb.TmdbListResponse
+import java.time.LocalDate
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.async
@@ -55,11 +56,17 @@ sealed class ShelfSource {
         val secondaryForm: String = "综艺",
     ) : ShelfSource()
 
+    /** Configured TMDB mode: the explicitly named origin countries, not an original-language proxy. */
+    object ForeignTv : ShelfSource()
+    data class DoubanMulti(val collections: List<String>, val recommendTags: String) : ShelfSource()
+    /** Freeze provider selection and date bounds when entering the shelf; never switch cursors mid-list. */
+    data class UpcomingMixed(val useTmdb: Boolean, val today: LocalDate = LocalDate.now()) : ShelfSource()
+
     val needsTmdb: Boolean
         get() = when (this) {
-            is Douban, is DoubanDoulist, is DoubanRecommend, is DomesticPlatform -> false
+            is Douban, is DoubanDoulist, is DoubanRecommend, is DomesticPlatform, is DoubanMulti, is UpcomingMixed -> false
             is Company -> doubanFallbackTag == null
-            is Trending, is Discover -> true
+            is Trending, is Discover, is ForeignTv -> true
         }
 }
 
@@ -207,6 +214,46 @@ object RecommendCatalog {
                 tag = "豆瓣热剧",
             )
         }
+
+    val foreignSpotlight: ShelfDef
+        get() = if (tmdbReady) {
+            ShelfDef(
+                key = "tmdb_foreign",
+                title = "国外热播",
+                subtitle = "美英日韩泰产地热门 · 按人气精选",
+                accent = 0xFF4FA3FF,
+                style = ShelfStyle.STORY_STILL,
+                archetype = ShelfArchetype.WIDESCREEN_GALLERY,
+                source = ShelfSource.ForeignTv,
+                tag = "海外热剧",
+            )
+        } else {
+            ShelfDef(
+                key = "db_tv_foreign",
+                title = "国外热播",
+                subtitle = "欧美 / 日韩 / 泰剧 · 豆瓣热度精选",
+                accent = 0xFF4FA3FF,
+                style = ShelfStyle.PURE_POSTER,
+                archetype = ShelfArchetype.DOUBAN_GALLERY,
+                source = ShelfSource.DoubanMulti(
+                    listOf(DoubanHotApi.american, DoubanHotApi.japanese, DoubanHotApi.korean),
+                    recommendTags = "电视剧,泰国",
+                ),
+                tag = "豆瓣海外",
+            )
+        }
+
+    val upcoming: ShelfDef
+        get() = ShelfDef(
+            key = "upcoming_mixed",
+            title = "即将上映",
+            subtitle = if (tmdbReady) "全球未来一年首映 / 首播（含今日）· 豆瓣待映" else "豆瓣待映电影 / 待播剧集 · 不限产地",
+            accent = 0xFFFF5A76,
+            style = ShelfStyle.PURE_POSTER,
+            archetype = ShelfArchetype.DOUBAN_GALLERY,
+            source = ShelfSource.UpcomingMixed(tmdbReady),
+            tag = "敬请期待",
+        )
 
     // ─── 模块 4：热播综艺（豆瓣实时热门真人秀与晚会，原生 2:3 完整海报） ───
 
@@ -566,9 +613,20 @@ object RecommendCatalog {
         if (tmdbReady) add(trendTvShowcase)
         add(hotMovies)
         add(domesticSpotlight)
+        add(foreignSpotlight)
+        add(upcoming)
         add(hotVariety)
         add(hotAnime)
         add(hotDonghua)
+    }
+
+    /** Keep mixed-source end/dedup state local to this gallery, separate from home previews. */
+    fun pageLoader(shelf: ShelfDef, pageSize: Int = 24, withLogo: Boolean = false, logoLimit: Int = 6): suspend (Int) -> ShelfPage? {
+        val mixed = mixedPager(shelf.source, pageSize)
+        return { page ->
+            if (mixed == null) load(shelf, page, pageSize, withLogo && page == 0, logoLimit)
+            else loadMixedPage(shelf.key, mixed, page, withLogo && page == 0, logoLimit)
+        }
     }
 
     suspend fun load(
@@ -577,6 +635,7 @@ object RecommendCatalog {
         pageSize: Int = 18,
         withLogo: Boolean = false,
         logoLimit: Int = 8,
+        preview: Boolean = false,
     ): ShelfPage? = try {
         when (val src = shelf.source) {
             is ShelfSource.Douban -> {
@@ -637,6 +696,9 @@ object RecommendCatalog {
             }
             is ShelfSource.Company -> loadCompany(src, page, pageSize, withLogo, logoLimit)
             is ShelfSource.DomesticPlatform -> loadDomesticPlatform(src, page, pageSize, withLogo)
+            is ShelfSource.ForeignTv, is ShelfSource.DoubanMulti, is ShelfSource.UpcomingMixed ->
+                loadMixedPage(shelf.key, mixedPager(src, pageSize, page)!!, page, withLogo, logoLimit)
+                    ?.let { if (preview) it.copy(items = it.items.take(pageSize)) else it }
         }
     } catch (e: CancellationException) {
         throw e
@@ -699,6 +761,63 @@ object RecommendCatalog {
         val hasMore = (movies != null && page + 1 < minOf(movies.totalPages, TMDB_MAX_PAGE)) ||
             (tvs != null && page + 1 < minOf(tvs.totalPages, TMDB_MAX_PAGE))
         ShelfPage(finalItems, hasMore)
+    }
+
+    private fun mixedPager(src: ShelfSource, pageSize: Int, startPage: Int = 0): AtomicShelfPager<RecommendItem>? {
+        fun tmdb(isMovie: Boolean, filters: Map<String, String>): suspend (Int) -> ShelfRows<RecommendItem>? = { page ->
+            if (page >= TMDB_MAX_PAGE) ShelfRows(emptyList(), false)
+            else {
+                val response = TmdbApi.discover(isMovie, filters, page + 1)
+                ShelfRows(
+                    response.results.filter { !it.posterPath.isNullOrBlank() || !it.backdropPath.isNullOrBlank() }
+                        .map { fromTmdb(it, isMovie) },
+                    page + 1 < minOf(response.totalPages, TMDB_MAX_PAGE),
+                )
+            }
+        }
+        fun douban(fetch: suspend (Int, Int) -> DoubanHotPage?, count: Int): suspend (Int) -> ShelfRows<RecommendItem>? = { page ->
+            fetch(page * count, count)?.let { rows ->
+                ShelfRows(DoubanHotMapper.mapAll(rows.items.filter { it.id.isNotBlank() && it.poster.isNotBlank() }), rows.hasMore)
+            }
+        }
+        val sources: List<suspend (Int) -> ShelfRows<RecommendItem>?> = when (src) {
+            is ShelfSource.ForeignTv -> FOREIGN_ORIGIN_COUNTRIES.map { country -> tmdb(false, foreignTvFilters(country)) }
+            is ShelfSource.DoubanMulti -> {
+                val count = ((pageSize + src.collections.size) / (src.collections.size + 1)).coerceAtLeast(1)
+                src.collections.map { collection ->
+                    douban({ start, size -> DoubanHotApi.fetch(collection, start, size) }, count)
+                } + douban({ start, size -> DoubanHotApi.fetchRecommend("tv", src.recommendTags, "R", start, size) }, count)
+            }
+            is ShelfSource.UpcomingMixed -> {
+                val count = ((pageSize + (if (src.useTmdb) 4 else 2) - 1) / (if (src.useTmdb) 4 else 2)).coerceAtLeast(1)
+                buildList {
+                    if (src.useTmdb) {
+                        add(tmdb(true, upcomingFilters(true, src.today)))
+                        add(tmdb(false, upcomingFilters(false, src.today)))
+                    }
+                    add(douban({ start, size -> DoubanHotApi.fetchComingSoon("movie", start, size) }, count))
+                    add(douban({ start, size -> DoubanHotApi.fetchComingSoon("tv", start, size) }, count))
+                }
+            }
+            else -> return null
+        }
+        return AtomicShelfPager(sources, ::recommendItemKey, startPage, aliasesOf = ::recommendItemAliases)
+    }
+
+    private suspend fun loadMixedPage(
+        key: String,
+        pager: AtomicShelfPager<RecommendItem>,
+        page: Int,
+        withLogo: Boolean,
+        logoLimit: Int,
+    ): ShelfPage? = try {
+        pager.load(page) { items -> if (withLogo) enrichTmdbArtwork(items, logoLimit) else items }
+            ?.let { rows -> ShelfPage(rows.items, rows.hasMore) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "$key 整批加载失败，保留当前页: ${e.message}")
+        null
     }
 
     /** 国内五大流媒体平台：实时汇聚「2026 最新上线 + 平台经典热播 + 综艺/国漫」 */
@@ -831,3 +950,32 @@ private object TmdbGenres {
         return names.takeIf { it.isNotEmpty() }?.joinToString(" / ")
     }
 }
+
+// Official Discover TV/Movie docs list with_origin_country, not without_original_language.
+// Use one documented country per request; co-productions can belong to more than one country.
+internal val FOREIGN_ORIGIN_COUNTRIES = listOf("US", "GB", "JP", "KR", "TH")
+
+internal fun foreignTvFilters(country: String): Map<String, String> = mapOf(
+    "with_origin_country" to country,
+    "without_genres" to "16,10764,10767",
+    "sort_by" to "popularity.desc",
+)
+
+internal fun upcomingFilters(isMovie: Boolean, today: LocalDate): Map<String, String> {
+    val dateField = if (isMovie) "primary_release_date" else "first_air_date"
+    return mapOf(
+        "$dateField.gte" to today.toString(),
+        "$dateField.lte" to today.plusMonths(12).toString(),
+        "sort_by" to "popularity.desc",
+    )
+}
+
+/** Douban-mapped ids differ from direct TMDB ids; include media kind to avoid movie/TV collisions. */
+internal fun recommendItemKey(item: RecommendItem): String = when {
+    (item.tmdbId ?: 0) > 0 -> "tmdb:${item.type}:${item.tmdbId}"
+    !item.doubanId.isNullOrBlank() -> "douban:${item.type}:${item.doubanId}"
+    else -> item.id
+}
+
+internal fun recommendItemAliases(item: RecommendItem): List<String> =
+    item.doubanId?.takeIf { it.isNotBlank() }?.let { listOf("douban:${item.type}:$it") }.orEmpty()

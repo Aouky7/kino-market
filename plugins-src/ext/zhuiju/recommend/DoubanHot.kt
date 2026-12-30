@@ -258,6 +258,17 @@ object DoubanHotApi {
             null
         }
     }
+
+    /** 豆瓣电影待映 / 剧集待播，不保证仅国产。失败返回 null，不能视作耗尽。 */
+    suspend fun fetchComingSoon(kind: String, start: Int = 0, count: Int = 18): DoubanHotPage? = try {
+        val data = com.github.tvbox.osc.mobile.ext.zhuiju.review.DoubanLocal.comingSoon(kind, start, count)
+        if (data.optBoolean("ok", false)) DoubanHotPage.fromJson(data) else null
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Log.w(TAG, "comingSoon($kind) 请求失败: ${e.message}")
+        null
+    }
 }
 
 /** 豆瓣热播条目 → 推荐项：服务端映射优先，客户端 IMDb/标题搜索兜底 */

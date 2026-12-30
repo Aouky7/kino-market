@@ -83,6 +83,7 @@ import com.github.tvbox.osc.mobile.ext.zhuiju.recommend.RecommendItem
 import com.github.tvbox.osc.mobile.ext.zhuiju.recommend.ShelfArchetype
 import com.github.tvbox.osc.mobile.ext.zhuiju.recommend.ShelfDef
 import com.github.tvbox.osc.mobile.ext.zhuiju.recommend.ShelfStyle
+import com.github.tvbox.osc.mobile.ext.zhuiju.recommend.recommendItemKey
 import com.github.tvbox.osc.mobile.ui.adaptive.adaptiveColumns
 import com.github.tvbox.osc.mobile.ui.adaptive.bottomNavClearance
 import com.github.tvbox.osc.mobile.ui.adaptive.posterColumns
@@ -153,12 +154,13 @@ internal fun RecommendShelfScreen(
     val usesLeftRail = useSplit && (archetype == ShelfArchetype.DOUBAN_GALLERY || isStudioBanner)
 
     val pager = remember(shelf.key) {
-        ShelfPager<RecommendItem>(keyOf = { it.id }) { page ->
-            RecommendCatalog.load(
-                shelf, page = page, pageSize = 24,
-                withLogo = page == 0 && archetype == ShelfArchetype.WIDESCREEN_GALLERY,
-                logoLimit = 6,
-            )?.let { ShelfBatch(it.items, it.hasMore) }
+        val loadPage = RecommendCatalog.pageLoader(
+            shelf, pageSize = 24,
+            withLogo = archetype == ShelfArchetype.WIDESCREEN_GALLERY,
+            logoLimit = 6,
+        )
+        ShelfPager<RecommendItem>(keyOf = ::recommendItemKey) { page ->
+            loadPage(page)?.let { ShelfBatch(it.items, it.hasMore) }
         }
     }
     val items = pager.items
