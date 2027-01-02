@@ -325,7 +325,7 @@ object DoubanLocal {
         return withContext(Dispatchers.IO) {
         val keyword = wd.trim()
         val size = limit.coerceIn(1, 20)
-        if (keyword.isEmpty()) return JSONObject().put("ok", true).put("candidates", JSONArray())
+        if (keyword.isEmpty()) return@withContext JSONObject().put("ok", true).put("candidates", JSONArray())
         val clean = cleanSearchKeyword(keyword)
         val payload = cached("search:$clean", 300) {
             doubanJson("/search/suggestion", mapOf("q" to clean, "loc_id" to LOC_ID, "start" to 0, "count" to 20)).first
@@ -365,7 +365,7 @@ object DoubanLocal {
         }
         val candidates = scored.sortedByDescending { it.optDouble("score") }.take(size)
         val best = candidates.firstOrNull()?.takeIf { it.optDouble("score") >= MATCH_THRESHOLD }
-        return JSONObject()
+        return@withContext JSONObject()
             .put("ok", true)
             .put("threshold", MATCH_THRESHOLD)
             .put("matched", best)
@@ -425,7 +425,7 @@ object DoubanLocal {
         if (subjectId.isEmpty()) throw DoubanHttpException(400, "缺少 id")
         val t = normalizeType(type.orEmpty())
         val path = if (t.isNotEmpty()) "/$t/${enc(subjectId)}" else "/subject/${enc(subjectId)}"
-        return cached("subject:$path", 600) {
+        return@withContext cached("subject:$path", 600) {
             val (json, channel) = doubanJson(path, type = t, id = subjectId)
             if (!json.has("id")) throw DoubanHttpException(502, "豆瓣详情为空")
             normalizeSubject(json, subjectId, channel)
@@ -450,7 +450,7 @@ object DoubanLocal {
         if (subjectId.isEmpty()) throw DoubanHttpException(400, "缺少 id")
         val t = normalizeType(type.orEmpty()).ifEmpty { "tv" }
         val path = "/$t/${enc(subjectId)}/trailers"
-        return cached("trailers:$path", 180) {
+        return@withContext cached("trailers:$path", 180) {
             val (json, channel) = doubanJson(path, type = t, id = subjectId)
             val raw = json.a("trailers") ?: JSONArray()
             val list = mutableListOf<Pair<Boolean, JSONObject>>()
@@ -499,7 +499,7 @@ object DoubanLocal {
         val st = start.coerceAtLeast(0)
         val orderBy = if (order in setOf("hot", "time", "rating")) order else "hot"
         val path = "/$t/${enc(subjectId)}/interests"
-        return cached("interests:$path:$st:$size:$orderBy", 300) {
+        return@withContext cached("interests:$path:$st:$size:$orderBy", 300) {
             val (json, channel) = doubanJson(path, mapOf("start" to st, "count" to size, "order_by" to orderBy), t, subjectId)
             val items = JSONArray()
             val arr = json.a("interests") ?: JSONArray()
@@ -558,7 +558,7 @@ object DoubanLocal {
         val size = count.coerceIn(1, 50)
         val st = start.coerceAtLeast(0)
         val path = "/$t/${enc(subjectId)}/reviews"
-        return cached("reviews:$path:$st:$size", 300) {
+        return@withContext cached("reviews:$path:$st:$size", 300) {
             val (json, channel) = doubanJson(path, mapOf("start" to st, "count" to size), t, subjectId)
             val items = JSONArray()
             val arr = json.a("reviews") ?: JSONArray()
@@ -575,7 +575,7 @@ object DoubanLocal {
         return withContext(Dispatchers.IO) {
         val id = reviewId.trim()
         if (id.isEmpty()) throw DoubanHttpException(400, "缺少 id")
-        return cached("review:$id", 600) {
+        return@withContext cached("review:$id", 600) {
             val (json, channel) = doubanJson("/review/${enc(id)}")
             val detail = normalizeReview(json)
                 .put("ok", true)
@@ -605,7 +605,7 @@ object DoubanLocal {
         val size = count.coerceIn(1, 50)
         val st = start.coerceAtLeast(0)
         val orderBy = if (order == "time") "time" else "hot"
-        return cached("review-comments:$id:$st:$size:$orderBy", 300) {
+        return@withContext cached("review-comments:$id:$st:$size:$orderBy", 300) {
             val (json, channel) = doubanJson("/review/${enc(id)}/comments", mapOf("start" to st, "count" to size, "order_by" to orderBy))
             val items = JSONArray()
             val arr = json.a("comments") ?: JSONArray()
@@ -748,7 +748,7 @@ object DoubanLocal {
                 storeInCache(cacheKey, payload, 900)
             }
         }
-        return payload
+        return@withContext payload
         }
     }
 
@@ -765,7 +765,7 @@ object DoubanLocal {
         val st = start.coerceAtLeast(0)
         val size = count.coerceAtLeast(1)
         // Fill the exact raw range if the upstream caps count; ranking never changes offsets.
-        return cached("doulist:$id:$st:$size:$prioritizeRated", 900) {
+        return@withContext cached("doulist:$id:$st:$size:$prioritizeRated", 900) {
             val range = collectionRange("/doulist/$id/items", emptyMap(), "items", st, size)
             val arr = range.rows
             val parsed = mutableListOf<JSONObject>()
@@ -825,7 +825,7 @@ object DoubanLocal {
         val cleanSort = if (sort in setOf("T", "U", "S", "R")) sort else "T"
         val st = start.coerceAtLeast(0)
         val size = count.coerceAtLeast(1)
-        return cached("rec:$ep:$cleanTags:$cleanSort:$st:$size", 900) {
+        return@withContext cached("rec:$ep:$cleanTags:$cleanSort:$st:$size", 900) {
             val range = collectionRange(
                 "/$ep/recommend",
                 mapOf(
@@ -878,7 +878,7 @@ object DoubanLocal {
                 .put("hasMore", range.hasMore)
         }
         attachImdb(payload.a("items"))
-        return payload
+        return@withContext payload
         }
     }
 
