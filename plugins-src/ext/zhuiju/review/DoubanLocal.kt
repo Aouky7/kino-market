@@ -54,22 +54,39 @@ object DoubanLocal {
 
     // ==================== 缓存 ====================
 
-    private class Entry(val value: String, val expires: Long)
+    private class Entry(val value: JSONObject, val expires: Long)
 
     private val cache = object : LinkedHashMap<String, Entry>(64, 0.75f, true) {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry>?) = size > 300
     }
 
-    /** 返回副本，调用方可以随便改 */
-    private suspend fun cached(key: String, ttlSeconds: Int, loader: suspend () -> JSONObject): JSONObject {
-        val now = System.currentTimeMillis()
-        synchronized(cache) {
-            val hit = cache[key]
-            if (hit != null && hit.expires > now) return JSONObject(hit.value)
+    /** 只浅拷贝顶层键值，避免每次命中对整页做 stringify + 深解析；嵌套数组/对象按只读共享 */
+    private fun shallowCopy(obj: JSONObject): JSONObject {
+        val out = JSONObject()
+        val keys = obj.keys()
+        while (keys.hasNext()) {
+            val key = keys.next()
+            out.put(key, obj.opt(key))
         }
-        val value = loader()
-        synchronized(cache) { cache[key] = Entry(value.toString(), now + ttlSeconds * 1000L) }
-        return JSONObject(value.toString())
+        return out
+    }
+
+    /** 缓存持有发布后不原地修改的顶层快照；每次返回新的顶层浅拷贝供调用方增删字段 */
+    private suspend fun cached(key: String, ttlSeconds: Int, loader: suspend () -> JSONObject): JSONObject =
+        withContext(Dispatchers.IO) {
+            val now = System.currentTimeMillis()
+            synchronized(cache) {
+                val hit = cache[key]
+                if (hit != null && hit.expires > now) return@withContext shallowCopy(hit.value)
+            }
+            val value = loader()
+            storeInCache(key, value, ttlSeconds)
+            shallowCopy(value)
+        }
+
+    private fun storeInCache(key: String, value: JSONObject, ttlSeconds: Int) {
+        val snapshot = shallowCopy(value)
+        synchronized(cache) { cache[key] = Entry(snapshot, System.currentTimeMillis() + ttlSeconds * 1000L) }
     }
 
     // ==================== 豆瓣请求 ====================
@@ -305,6 +322,7 @@ object DoubanLocal {
     }
 
     suspend fun search(wd: String, year: String?, isMovie: Boolean?, limit: Int): JSONObject {
+        return withContext(Dispatchers.IO) {
         val keyword = wd.trim()
         val size = limit.coerceIn(1, 20)
         if (keyword.isEmpty()) return JSONObject().put("ok", true).put("candidates", JSONArray())
@@ -353,6 +371,7 @@ object DoubanLocal {
             .put("matched", best)
             .put("candidates", JSONArray(candidates))
             .put("words", strList(payload.a("words"), 10))
+        }
     }
 
     // ==================== 详情 ====================
@@ -401,6 +420,7 @@ object DoubanLocal {
     }
 
     suspend fun subject(id: String, type: String?): JSONObject {
+        return withContext(Dispatchers.IO) {
         val subjectId = id.trim()
         if (subjectId.isEmpty()) throw DoubanHttpException(400, "缺少 id")
         val t = normalizeType(type.orEmpty())
@@ -409,6 +429,7 @@ object DoubanLocal {
             val (json, channel) = doubanJson(path, type = t, id = subjectId)
             if (!json.has("id")) throw DoubanHttpException(502, "豆瓣详情为空")
             normalizeSubject(json, subjectId, channel)
+        }
         }
     }
 
@@ -424,6 +445,7 @@ object DoubanLocal {
 
     /** 拉取豆瓣条目预告片/花絮列表（签名 MP4 时效较短，缓存 180 秒，正式预告片优先） */
     suspend fun trailers(id: String, type: String?): JSONObject {
+        return withContext(Dispatchers.IO) {
         val subjectId = id.trim()
         if (subjectId.isEmpty()) throw DoubanHttpException(400, "缺少 id")
         val t = normalizeType(type.orEmpty()).ifEmpty { "tv" }
@@ -463,11 +485,13 @@ object DoubanLocal {
                 .put("type", t)
                 .put("trailers", ordered)
         }
+        }
     }
 
     // ==================== 短评 / 长评 / 回复 ====================
 
     suspend fun interests(id: String, type: String?, start: Int, count: Int, order: String = "hot"): JSONObject {
+        return withContext(Dispatchers.IO) {
         val subjectId = id.trim()
         if (subjectId.isEmpty()) throw DoubanHttpException(400, "缺少 id")
         val t = normalizeType(type.orEmpty()).ifEmpty { "tv" }
@@ -495,6 +519,7 @@ object DoubanLocal {
                 if (item.s("id").isNotEmpty() || item.s("comment").isNotEmpty()) items.put(item)
             }
             page(JSONObject().put("id", subjectId).put("type", t).put("order", orderBy), st, size, json.i("total"), items, channel)
+        }
         }
     }
 
@@ -526,6 +551,7 @@ object DoubanLocal {
     }
 
     suspend fun reviews(id: String, type: String?, start: Int, count: Int): JSONObject {
+        return withContext(Dispatchers.IO) {
         val subjectId = id.trim()
         if (subjectId.isEmpty()) throw DoubanHttpException(400, "缺少 id")
         val t = normalizeType(type.orEmpty()).ifEmpty { "tv" }
@@ -542,9 +568,11 @@ object DoubanLocal {
             }
             page(JSONObject().put("id", subjectId).put("type", t), st, size, json.i("total"), items, channel)
         }
+        }
     }
 
     suspend fun review(reviewId: String): JSONObject {
+        return withContext(Dispatchers.IO) {
         val id = reviewId.trim()
         if (id.isEmpty()) throw DoubanHttpException(400, "缺少 id")
         return cached("review:$id", 600) {
@@ -567,9 +595,11 @@ object DoubanLocal {
             }
             detail
         }
+        }
     }
 
     suspend fun reviewComments(reviewId: String, start: Int, count: Int, order: String = "hot"): JSONObject {
+        return withContext(Dispatchers.IO) {
         val id = reviewId.trim()
         if (id.isEmpty()) throw DoubanHttpException(400, "缺少 id")
         val size = count.coerceIn(1, 50)
@@ -593,6 +623,7 @@ object DoubanLocal {
             }
             val total = json.i("total").takeIf { it > 0 } ?: json.i("num")
             page(JSONObject().put("id", id).put("order", orderBy), st, size, total, items, channel)
+        }
         }
     }
 
@@ -650,38 +681,55 @@ object DoubanLocal {
             .put("url", item.s("url"))
     }
 
-    /** 并发 6 补 IMDb / 原名 / 又名，单条失败不影响整榜 */
-    private suspend fun attachImdb(items: JSONArray?) {
-        if (items == null) return
-        val list = (0 until items.length()).mapNotNull { items.optJSONObject(it) }
-            .filter { it.s("type").isNotEmpty() && it.s("id").isNotEmpty() }
+    private data class ImdbPatch(val imdbId: String, val originalTitle: String, val aka: JSONArray?)
+
+    /** 并发 6 补 IMDb / 原名 / 又名，返回全新 JSONArray，绝不原地改共享缓存对象；已补过的条目不再重复查 desc */
+    private suspend fun attachImdb(items: JSONArray?): JSONArray? = withContext(Dispatchers.IO) {
+        if (items == null) return@withContext null
+        val missing = (0 until items.length()).mapNotNull { i -> items.optJSONObject(i)?.let { i to it } }
+            .filter { (_, item) -> item.s("type").isNotEmpty() && item.s("id").isNotEmpty() && !item.has("imdbId") }
+        if (missing.isEmpty()) return@withContext items
         val semaphore = Semaphore(6)
-        coroutineScope {
-            list.map { item ->
+        val patches: Map<Int, ImdbPatch> = coroutineScope {
+            missing.map { (index, item) ->
                 async {
                     semaphore.withPermit {
                         try {
                             val d = desc(item.s("id"), item.s("type"))
-                            item.put("imdbId", d.s("imdbId"))
-                            if (d.s("originalTitle").isNotEmpty()) item.put("originalTitle", d.s("originalTitle"))
-                            if ((d.a("aka")?.length() ?: 0) > 0) item.put("aka", d.a("aka"))
+                            index to ImdbPatch(d.s("imdbId"), d.s("originalTitle"), d.a("aka"))
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
-                            item.put("imdbId", "")
+                            null
                         }
                     }
                 }
-            }.awaitAll()
+            }.awaitAll().mapNotNull { it?.let { (k, v) -> k to v } }.toMap()
         }
+        val out = JSONArray()
+        for (i in 0 until items.length()) {
+            val item = items.optJSONObject(i)
+            val patch = patches[i]
+            if (item != null && patch != null) {
+                val copy = shallowCopy(item).put("imdbId", patch.imdbId)
+                if (patch.originalTitle.isNotEmpty()) copy.put("originalTitle", patch.originalTitle)
+                if ((patch.aka?.length() ?: 0) > 0) copy.put("aka", patch.aka)
+                out.put(copy)
+            } else {
+                out.put(items.opt(i))
+            }
+        }
+        out
     }
 
     suspend fun hot(collection: String, start: Int, count: Int, withImdb: Boolean): JSONObject {
+        return withContext(Dispatchers.IO) {
         val name = collection.trim().ifEmpty { "tv_hot" }
         if (!Regex("^[a-z0-9_]{2,40}$").matches(name)) throw DoubanHttpException(400, "榜单名不合法")
         val size = count.coerceAtLeast(1)
         val st = start.coerceAtLeast(0)
-        val payload = cached("hot:$name:$st:$size", 900) {
+        val cacheKey = "hot:$name:$st:$size"
+        val payload = cached(cacheKey, 900) {
             val range = collectionRange("/subject_collection/$name/items", mapOf("playable" to 0), "subject_collection_items", st, size)
             val json = range.json
             val items = JSONArray()
@@ -694,8 +742,14 @@ object DoubanLocal {
             page(JSONObject().put("collection", name).put("label", label), st, size, range.total, items, range.channel)
                 .put("hasMore", range.hasMore)
         }
-        if (withImdb) attachImdb(payload.a("items"))
+        if (withImdb) {
+            attachImdb(payload.a("items"))?.let { enriched ->
+                payload.put("items", enriched)
+                storeInCache(cacheKey, payload, 900)
+            }
+        }
         return payload
+        }
     }
 
     /** 拉取豆瓣片单（迷雾剧场 / 白夜剧场 / X剧场 / 恋恋剧场 / 芒果季风等），默认把已播有评分的正片排在待播剧前面 */
@@ -705,6 +759,7 @@ object DoubanLocal {
         count: Int = 24,
         prioritizeRated: Boolean = true,
     ): JSONObject {
+        return withContext(Dispatchers.IO) {
         val id = doulistId.trim()
         if (!Regex("^[0-9]{4,16}$").matches(id)) throw DoubanHttpException(400, "片单 ID 不合法")
         val st = start.coerceAtLeast(0)
@@ -753,6 +808,7 @@ object DoubanLocal {
             page(JSONObject().put("doulistId", id), st, size, range.total, items, range.channel)
                 .put("hasMore", range.hasMore)
         }
+        }
     }
 
     /** 豆瓣多标签推荐（支持按国内流媒体平台、形式、类型、地区与排序实时拉取剧集/电影/综艺/国漫） */
@@ -763,6 +819,7 @@ object DoubanLocal {
         start: Int = 0,
         count: Int = 24,
     ): JSONObject {
+        return withContext(Dispatchers.IO) {
         val ep = if (kind == "movie") "movie" else "tv"
         val cleanTags = tags.trim()
         val cleanSort = if (sort in setOf("T", "U", "S", "R")) sort else "T"
@@ -794,10 +851,12 @@ object DoubanLocal {
             page(JSONObject().put("kind", ep).put("tags", cleanTags).put("sort", cleanSort), st, size, range.total, items, range.channel)
                 .put("hasMore", range.hasMore)
         }
+        }
     }
 
     /** 豆瓣待映/待播，复用精确 raw offset 读取，不根据过滤后的条目数移动游标。 */
     suspend fun comingSoon(kind: String, start: Int, count: Int): JSONObject {
+        return withContext(Dispatchers.IO) {
         require(kind == "movie" || kind == "tv")
         val st = start.coerceAtLeast(0)
         val size = count.coerceAtLeast(1)
@@ -820,12 +879,15 @@ object DoubanLocal {
         }
         attachImdb(payload.a("items"))
         return payload
+        }
     }
 
     /** 探活：能拿到搜索建议就算通 */
     suspend fun ping(): Boolean = try {
         doubanJson("/search/suggestion", mapOf("q" to "test", "loc_id" to LOC_ID, "start" to 0, "count" to 1))
         true
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         false
     }

@@ -67,7 +67,6 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.layout.onVisibilityChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
@@ -510,8 +509,8 @@ internal fun EmbyLogoBackdropCard(
 
 private val tmdbPosterFile = Regex("""/[A-Za-z0-9_-]+\.(?:jpe?g|png|webp)""", RegexOption.IGNORE_CASE)
 
-private fun RecommendItem.cardPosterUrl(widthPx: Int): String {
-    if (posterPath.isBlank()) return if (backdropPath.isBlank()) "" else fullBackdropPath
+internal fun RecommendItem.cardPosterUrl(widthPx: Int): String {
+    if (posterPath.isBlank()) return if (backdropPath.isBlank()) "" else TmdbApi.getImageUrl(backdropPath, "w780")
     // 只给 TMDB 原始文件名选档，直链、带签名或请求头的地址沿用原有解析。
     if ((tmdbId ?: 0) <= 0 || !tmdbPosterFile.matches(posterPath)) return fullPosterPath
     val size = when {
@@ -529,16 +528,14 @@ private fun RecommendPoster(
     contentDescription: String? = item.title,
     placeholderAlignment: Alignment = Alignment.Center,
 ) {
-    // 宽度和可见性属于布局节点；同位置换图时不一定再次收到布局回调。
+    // 宽度属于布局节点；同位置换图时不一定再次收到布局回调，用 widthPx 驱动选档。
     var widthPx by remember { mutableIntStateOf(0) }
-    var visible by remember { mutableStateOf(false) }
     Box(
         modifier = modifier
-            .onSizeChanged { widthPx = it.width }
-            .onVisibilityChanged(minFractionVisible = 0.01f) { visible = it },
+            .onSizeChanged { widthPx = it.width },
         contentAlignment = placeholderAlignment,
     ) {
-        if (!visible || widthPx <= 0) return@Box
+        if (widthPx <= 0) return@Box
         val url = remember(item, widthPx) { item.cardPosterUrl(widthPx) }
         val model = rememberPicModelFade(url, crossfadeMs = 0)
         var failed by remember(url) { mutableStateOf(false) }
@@ -627,7 +624,7 @@ internal fun EmbyStoryStillCard(
     val tabletLandscape = windowLayout().let { it.landscape && it.wide }
     val meta = remember(item.id) { parseItemMeta(item) }
     val shape = RoundedCornerShape(14.dp)
-    val art = item.fullBackdropPath.ifEmpty { item.fullPosterPath }
+    val art = if (item.backdropPath.isNotBlank()) TmdbApi.getImageUrl(item.backdropPath, "w780") else item.cardPosterUrl(500)
     val score = item.doubanRating?.takeIf { it > 0 } ?: item.rating?.takeIf { it > 0 }
     val isDouban = item.doubanRating != null && item.doubanRating > 0
 

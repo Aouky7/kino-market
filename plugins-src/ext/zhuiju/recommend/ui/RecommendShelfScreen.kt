@@ -500,6 +500,7 @@ private fun LandscapeSplitPosterLayout(
 ) {
     val c = Prism.colors
     val isDouban = shelf.archetype == ShelfArchetype.DOUBAN_GALLERY
+    val previewPosterWidthPx = with(LocalDensity.current) { 160.dp.roundToPx() }
 
     Row(
         modifier = modifier
@@ -510,7 +511,7 @@ private fun LandscapeSplitPosterLayout(
             LandscapeStudioMonolithRail(
                 shelf = shelf,
                 backdropUrl = studioBackdrop ?: items.firstOrNull()?.heroArtUrl(),
-                previewPosters = items.take(4).map { it.fullPosterPath.ifEmpty { it.fullBackdropPath } }.filter { it.isNotEmpty() },
+                previewPosters = items.take(4).map { it.cardPosterUrl(previewPosterWidthPx) }.filter { it.isNotEmpty() },
                 itemCount = items.size,
                 accent = accent,
                 onBack = onBack,
@@ -518,7 +519,7 @@ private fun LandscapeSplitPosterLayout(
         } else {
             LandscapeEditorialRail(
                 shelf = shelf,
-                previewPosters = items.take(6).map { it.fullPosterPath.ifEmpty { it.fullBackdropPath } }.filter { it.isNotEmpty() },
+                previewPosters = items.take(6).map { it.cardPosterUrl(previewPosterWidthPx) }.filter { it.isNotEmpty() },
                 itemCount = items.size,
                 accent = accent,
                 onBack = onBack,
@@ -597,7 +598,7 @@ private fun LandscapeSplitPosterLayout(
                         horizontalArrangement = Arrangement.spacedBy(12.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        itemsIndexed(items, key = { idx, it -> "ls_${shelf.key}_${idx}_${it.id}" }) { idx, item ->
+                        itemsIndexed(items, key = { _, it -> "ls_${shelf.key}_${recommendItemKey(it)}" }) { idx, item ->
                             ArchetypeStaggerEntrance(index = idx, entranceKey = shelf.key, entranceMotion = entranceMotion, cols = cols, played = playedEntrance, motionFactor = motionFactor) {
                                 if (isDouban) {
                                     DoubanBorderlessPosterCard(item = item, onClick = { onOpen(item) })
@@ -1165,7 +1166,7 @@ private fun WidescreenBackdropGallery(
                 }
             }
             val rest = items.drop(1)
-            itemsIndexed(rest, key = { idx, it -> "ws_${idx}_${it.id}" }) { idx, item ->
+            itemsIndexed(rest, key = { _, it -> "ws_item_${recommendItemKey(it)}" }) { idx, item ->
                 ArchetypeStaggerEntrance(index = idx + 1, entranceKey = entranceKey, entranceMotion = entranceMotion, cols = cols, played = playedEntrance, motionFactor = motionFactor) {
                     WidescreenCleanTile(item = item, onClick = { onOpen(item) })
                 }
@@ -1515,7 +1516,7 @@ private fun DoubanFramedGallery(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        itemsIndexed(items, key = { idx, it -> "db_${idx}_${it.id}" }) { idx, item ->
+        itemsIndexed(items, key = { _, it -> "db_${recommendItemKey(it)}" }) { idx, item ->
             ArchetypeStaggerEntrance(index = idx, entranceKey = entranceKey, entranceMotion = entranceMotion, cols = cols, played = playedEntrance, motionFactor = motionFactor) {
                 DoubanBorderlessPosterCard(item = item, onClick = { onOpen(item) })
             }
@@ -1539,6 +1540,7 @@ private fun DoubanBorderlessPosterCard(item: RecommendItem, onClick: () -> Unit)
     val posterShape = RoundedCornerShape(12.dp)
     val score = item.doubanRating?.takeIf { it > 0 } ?: item.rating?.takeIf { it > 0 }
     val isDouban = item.doubanRating != null && item.doubanRating > 0
+    val posterWidthPx = with(LocalDensity.current) { 140.dp.roundToPx() }
 
     Column(
         modifier = Modifier
@@ -1556,7 +1558,7 @@ private fun DoubanBorderlessPosterCard(item: RecommendItem, onClick: () -> Unit)
                 .border(0.55.dp, c.hairline, posterShape),
         ) {
             AsyncImage(
-                model = rememberPicModelFade(item.fullPosterPath.ifEmpty { item.fullBackdropPath }),
+                model = rememberPicModelFade(item.cardPosterUrl(posterWidthPx)),
                 contentDescription = item.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
@@ -1661,7 +1663,7 @@ private fun StudioCleanPosterGallery(
                     )
                 }
             }
-            itemsIndexed(items, key = { idx, it -> "stp_${idx}_${it.id}" }) { idx, item ->
+            itemsIndexed(items, key = { _, it -> "stp_${recommendItemKey(it)}" }) { idx, item ->
                 ArchetypeStaggerEntrance(index = idx, entranceKey = shelf.key, entranceMotion = entranceMotion, cols = cols, played = playedEntrance, motionFactor = motionFactor) {
                     StudioPosterTile(item = item, onClick = { onOpen(item) })
                 }
@@ -1757,6 +1759,7 @@ private fun StudioPosterTile(item: RecommendItem, onClick: () -> Unit) {
     val meta = remember(item.id) { parseItemMeta(item) }
     val shape = RoundedCornerShape(12.dp)
     val score = item.doubanRating?.takeIf { it > 0 } ?: item.rating?.takeIf { it > 0 }
+    val posterWidthPx = with(LocalDensity.current) { 128.dp.roundToPx() }
 
     Column(
         modifier = Modifier
@@ -1774,7 +1777,7 @@ private fun StudioPosterTile(item: RecommendItem, onClick: () -> Unit) {
                 .border(0.55.dp, c.hairline, shape),
         ) {
             AsyncImage(
-                model = rememberPicModelFade(item.fullPosterPath.ifEmpty { item.fullBackdropPath }),
+                model = rememberPicModelFade(item.cardPosterUrl(posterWidthPx)),
                 contentDescription = item.title,
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
@@ -1880,6 +1883,7 @@ private fun CardDealPosterStack(
     if (items.isEmpty()) return
     val cardWidth = if (landscape) 68.dp else 56.dp
     val cardHeight = if (landscape) 100.dp else 84.dp
+    val posterWidthPx = with(LocalDensity.current) { cardWidth.roundToPx() }
     val shape = RoundedCornerShape(9.dp)
     Box(
         modifier = modifier
@@ -1893,7 +1897,7 @@ private fun CardDealPosterStack(
         items.forEachIndexed { index, item ->
             val middle = (items.lastIndex / 2f)
             val fan = index - middle
-            val art = item.fullPosterPath.ifEmpty { item.fullBackdropPath }
+            val art = item.cardPosterUrl(posterWidthPx)
             Box(
                 modifier = Modifier
                     .align(Alignment.Center)

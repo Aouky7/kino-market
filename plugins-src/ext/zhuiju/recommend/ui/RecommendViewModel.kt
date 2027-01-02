@@ -11,9 +11,11 @@ import com.github.tvbox.osc.mobile.ext.zhuiju.recommend.RecommendCatalog
 import com.github.tvbox.osc.mobile.ext.zhuiju.recommend.RecommendItem
 import com.github.tvbox.osc.mobile.ext.zhuiju.recommend.ShelfDef
 import com.github.tvbox.osc.mobile.ext.zhuiju.recommend.ShelfStyle
+import com.github.tvbox.osc.mobile.ext.zhuiju.recommend.recommendItemKey
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 
 class RecommendViewModel : ViewModel() {
@@ -60,10 +62,6 @@ class RecommendViewModel : ViewModel() {
         loadJob = viewModelScope.launch {
             bannerLoading = true
             hotError = ""
-            if (force) {
-                sectionItems = emptyMap()
-                studioBackdrops = emptyMap()
-            }
             val mods = RecommendCatalog.mainModules()
             val decks = RecommendCatalog.collectorDecks
             val theaters = RecommendCatalog.theaterDecks
@@ -100,21 +98,23 @@ class RecommendViewModel : ViewModel() {
     private suspend fun loadBatch(targets: List<ShelfDef>, heroKeys: Set<String>): Int {
         var loaded = 0
         targets.chunked(3).forEach { batch ->
-            val pages = batch.map { def ->
-                viewModelScope.async {
-                    val needLogos = def.style == ShelfStyle.LOGO_BACKDROP
-                    val size = if (def.style == ShelfStyle.FAN_DECK) 5 else 14
-                    def to RecommendCatalog.load(def, pageSize = size, withLogo = needLogos, logoLimit = 8, preview = true)
-                }
-            }.awaitAll()
+            val pages = coroutineScope {
+                batch.map { def ->
+                    async {
+                        val needLogos = def.style == ShelfStyle.LOGO_BACKDROP
+                        val size = if (def.style == ShelfStyle.FAN_DECK) 5 else 14
+                        def to RecommendCatalog.load(def, pageSize = size, withLogo = needLogos, logoLimit = 8, preview = true)
+                    }
+                }.awaitAll()
+            }
             val next = sectionItems.toMutableMap()
             pages.forEach { (def, page) ->
                 if (page != null) {
                     loaded++
-                    next[def.key] = when (def.style) {
+                    next[def.key] = (when (def.style) {
                         ShelfStyle.FAN_DECK -> page.items
                         else -> excludeItems(page.items, heroKeys).ifEmpty { page.items }
-                    }
+                    }).distinctBy { recommendItemKey(it) }
                 }
             }
             sectionItems = next

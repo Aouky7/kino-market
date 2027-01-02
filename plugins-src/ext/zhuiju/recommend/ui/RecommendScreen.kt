@@ -58,6 +58,7 @@ import com.github.tvbox.osc.mobile.ext.zhuiju.recommend.RecommendCatalog
 import com.github.tvbox.osc.mobile.ext.zhuiju.recommend.RecommendItem
 import com.github.tvbox.osc.mobile.ext.zhuiju.recommend.ShelfDef
 import com.github.tvbox.osc.mobile.ext.zhuiju.recommend.ShelfStyle
+import com.github.tvbox.osc.mobile.ext.zhuiju.recommend.recommendItemKey
 import com.github.tvbox.osc.mobile.tmdb.DoubanDetailFallbackStore
 import com.github.tvbox.osc.mobile.tmdb.DoubanFallbackSeed
 import com.github.tvbox.osc.mobile.ui.adaptive.NavigationScrollToTop
@@ -379,7 +380,7 @@ private fun EmbyShelfSection(
                     contentPadding = PaddingValues(horizontal = horizontalPad),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    itemsIndexed(items, key = { idx, it -> "${def.key}_${idx}_${it.id}" }) { _, item ->
+                    itemsIndexed(items, key = { _, it -> "${def.key}_${recommendItemKey(it)}" }) { _, item ->
                         EmbyLogoBackdropCard(item = item, width = cardW, onClick = { onOpen(item) })
                     }
                 }
@@ -391,7 +392,7 @@ private fun EmbyShelfSection(
                     contentPadding = PaddingValues(horizontal = horizontalPad),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    itemsIndexed(items, key = { idx, it -> "${def.key}_${idx}_${it.id}" }) { _, item ->
+                    itemsIndexed(items, key = { _, it -> "${def.key}_${recommendItemKey(it)}" }) { _, item ->
                         EmbyPurePosterCard(item = item, width = cardW, onClick = { onOpen(item) })
                     }
                 }
@@ -404,7 +405,7 @@ private fun EmbyShelfSection(
                     contentPadding = PaddingValues(horizontal = horizontalPad),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    itemsIndexed(items, key = { idx, it -> "${def.key}_${idx}_${it.id}" }) { _, item ->
+                    itemsIndexed(items, key = { _, it -> "${def.key}_${recommendItemKey(it)}" }) { _, item ->
                         EmbyStoryStillCard(item = item, width = cardW, onClick = { onOpen(item) })
                     }
                 }

@@ -14,6 +14,8 @@ import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledFuture
 
 /** 豆瓣热播榜条目 */
 data class DoubanHotItem(
@@ -314,6 +316,8 @@ object DoubanHotMapper {
                         if (index >= items.size) break
                         result[index] = try {
                             map(items[index], withLogo)
+                        } catch (e: CancellationException) {
+                            throw e
                         } catch (e: Exception) {
                             fromDouban(items[index])
                         }
@@ -339,6 +343,8 @@ object DoubanHotMapper {
         if (item.imdbId.isNotEmpty()) {
             try {
                 TmdbApi.findByImdb(item.imdbId, item.isMovie)?.let { return it }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 Log.w(TAG, "IMDb 反查失败 ${item.imdbId}: ${e.message}")
             }
@@ -383,6 +389,8 @@ object DoubanHotMapper {
     private suspend fun searchByTitle(keyword: String, item: DoubanHotItem): TmdbItem? = try {
         val response = if (item.isMovie) TmdbApi.searchMovie(keyword) else TmdbApi.searchTv(keyword)
         if (response.results.isEmpty()) null else pickBest(response.results, item)
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         null
     }
@@ -488,6 +496,8 @@ object DoubanHotMapper {
                 .filter { it.isNotEmpty() }
         val distinct = candidates.firstOrNull { it !in mainPaths } ?: candidates.firstOrNull().orEmpty()
         Pair(logo?.filePath.orEmpty(), distinct)
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Log.w(TAG, "images 获取失败 $tmdbId: ${e.message}")
         null
@@ -538,43 +548,94 @@ object DoubanHotMapper {
     )
 }
 
-/** 客户端映射结果缓存，键是豆瓣 id，最多 400 条 */
+/** 客户端映射结果缓存，键是豆瓣 id；进程内常驻内存 LRU（上限 500 条）+ 防抖合并落盘 */
 object DoubanHotMapCache {
 
-    private const val TAG = "DoubanHot"
-
     private const val STORAGE_KEY = "douban_hot_tmdb_map_v2"
-    private const val MAX_ENTRIES = 400
+    private const val MAX_ENTRIES = 500
+    private const val FLUSH_DELAY_MS = 1500L
 
-    private fun readAll(): MutableMap<String, JSONObject> = try {
-        val obj = JSONObject(Hawk.get(STORAGE_KEY, "{}"))
-        val map = mutableMapOf<String, JSONObject>()
-        obj.keys().forEach { key -> obj.optJSONObject(key)?.let { map[key] = it } }
-        map
-    } catch (e: Exception) {
-        mutableMapOf()
+    private val lock = Any()
+    private val memory = LinkedHashMap<String, DoubanHotTmdb>(64, 0.75f, true)
+    private var loaded = false
+    private var dirty = false
+
+    private val flushExecutor = Executors.newSingleThreadScheduledExecutor { runnable ->
+        Thread(runnable, "DoubanHotMapCache-Flush").apply { isDaemon = true }
+    }
+    private var pendingFlush: ScheduledFuture<*>? = null
+
+    private fun ensureLoadedLocked() {
+        if (loaded) return
+        loaded = true
+        try {
+            val raw = Hawk.get(STORAGE_KEY, "{}")
+            if (raw.isBlank()) return
+            val obj = JSONObject(raw)
+            val keys = obj.keys()
+            while (keys.hasNext()) {
+                val key = keys.next()
+                val item = obj.optJSONObject(key) ?: continue
+                runCatching { DoubanHotTmdb.fromJson(item) }.getOrNull()?.let { memory[key] = it }
+            }
+            trimLocked()
+        } catch (e: Exception) {
+            // 本地缓存读取异常按空缓存继续
+        }
+    }
+
+    /** 仅保留最近访问的 MAX_ENTRIES 项；调用方须持有 lock */
+    private fun trimLocked() {
+        if (memory.size <= MAX_ENTRIES) return
+        val iter = memory.entries.iterator()
+        val removeCount = memory.size - MAX_ENTRIES
+        repeat(removeCount) {
+            if (iter.hasNext()) {
+                iter.next()
+                iter.remove()
+            }
+        }
     }
 
     fun get(doubanId: String): DoubanHotTmdb? {
         if (doubanId.isEmpty()) return null
-        val raw = readAll()[doubanId] ?: return null
-        return runCatching { DoubanHotTmdb.fromJson(raw) }.getOrNull()
+        synchronized(lock) {
+            ensureLoadedLocked()
+            return memory[doubanId]
+        }
     }
 
     fun put(doubanId: String, tmdb: DoubanHotTmdb) {
+        if (doubanId.isEmpty()) return
         putAll(mapOf(doubanId to tmdb))
     }
 
     fun putAll(entries: Map<String, DoubanHotTmdb>) {
         if (entries.isEmpty()) return
-        val all = readAll()
-        all.putAll(entries.mapValues { it.value.toJson() })
-        if (all.size > MAX_ENTRIES) {
-            val keep = all.keys.drop(all.size - MAX_ENTRIES)
-            all.keys.retainAll { it in keep.toSet() }
+        synchronized(lock) {
+            ensureLoadedLocked()
+            entries.forEach { (k, v) -> if (k.isNotEmpty()) memory[k] = v }
+            trimLocked()
+            dirty = true
+            pendingFlush?.cancel(false)
+            pendingFlush = flushExecutor.schedule({ flushToDisk() }, FLUSH_DELAY_MS, TimeUnit.MILLISECONDS)
         }
-        val obj = JSONObject()
-        all.forEach { (key, value) -> obj.put(key, value) }
-        Hawk.put(STORAGE_KEY, obj.toString())
+    }
+
+    /** 单线程执行器串行执行防抖任务：取快照后序列化与 Hawk 写盘均不在锁内阻塞 get/put */
+    private fun flushToDisk() {
+        val snapshot: Map<String, DoubanHotTmdb>
+        synchronized(lock) {
+            if (!dirty) return
+            dirty = false
+            snapshot = LinkedHashMap(memory)
+        }
+        try {
+            val obj = JSONObject()
+            snapshot.forEach { (key, value) -> obj.put(key, value.toJson()) }
+            Hawk.put(STORAGE_KEY, obj.toString())
+        } catch (e: Exception) {
+            synchronized(lock) { dirty = true }
+        }
     }
 }
